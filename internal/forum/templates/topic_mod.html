@@ -4,11 +4,11 @@
     <nav class="forum-breadcrumbs"><a href="/forum/">{{t $.Lang "forum.sections.title"}}</a>{{template "forum-parent-crumb" .Section}}<span class="sep">›</span><a href="{{.Section.URL}}">{{.Section.Name}}</a><span class="sep">›</span><a href="{{.URL}}">{{$.TitleOf .Title}}</a></nav>
     {{- end}}
 
-    <div class="forum-head"><div class="forum-head-text"><h2>{{.Heading}}</h2></div></div>
+    <div class="forum-head{{if eq .Action "move"}} forum-move-content{{end}}"><div class="forum-head-text"><h2>{{.Heading}}</h2></div></div>
 
     {{- /* The page of one moderator's action on a topic (topic_moderation.go): its own field, if
          any, the reason, the buttons. For delete it is the step that confirms it. */}}
-    <form class="forum-form forum-panel forum-mod-form" action="{{.Topic.URL}}/mod/{{.Action}}" method="POST">
+    <form class="forum-form forum-panel forum-mod-form{{if eq .Action "move"}} forum-move-content{{end}}" action="{{.Topic.URL}}/mod/{{.Action}}" method="POST">
         <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
         {{- if eq .Action "rename"}}
         <label class="field-label" for="forum-mod-title">{{t .Lang "forum.topics.title"}}</label>
@@ -16,12 +16,15 @@
             {{- with .Form.Errors.title}} aria-invalid="true" aria-describedby="forum-mod-title-error"{{end}}>
         {{with .Form.Errors.title}}<span class="error field-error" id="forum-mod-title-error">{{.}}</span>{{end}}
         {{- else if eq .Action "move"}}
-        <label class="field-label" for="forum-mod-section">{{t .Lang "forum.sections.section"}}</label>
-        <select id="forum-mod-section" name="section"
+        <p class="forum-move-source"><span class="meta">{{t .Lang "forum.moderation.moveSource"}}</span><strong>{{.Topic.Section.Path}}</strong></p>
+        <label class="field-label" for="forum-mod-section">{{t .Lang "forum.moderation.moveDestination"}}</label>
+        <select id="forum-mod-section" name="section" required
             {{- with .Form.Errors.section}} aria-invalid="true" aria-describedby="forum-mod-section-error"{{end}}>
+            <option value="">{{t .Lang "forum.moderation.noSection"}}</option>
             {{- range .Sections}}
-            {{- /* A tree: subsections under their parent, indented; any of them can be chosen. */}}
-            <option value="{{.ID}}"{{if eq .ID $.Form.SectionID}} selected{{end}}>{{if .ParentID}}&nbsp;&nbsp;&nbsp;&nbsp;{{end}}{{.Name}}</option>
+            {{- if ne .ID $.Topic.SectionID}}
+            <option value="{{.ID}}"{{if eq .ID $.Form.SectionID}} selected{{end}}>{{.Path}}</option>
+            {{- end}}
             {{- end}}
         </select>
         {{with .Form.Errors.section}}<span class="error field-error" id="forum-mod-section-error">{{.}}</span>{{end}}
@@ -31,7 +34,7 @@
         <p class="meta">{{t .Lang "forum.moderation.restoreNote"}}</p>
         {{- end}}
 
-        {{- template "forum-mod-reason" ($.ReasonField .Form)}}
+        {{- template "forum-mod-reason" .ActionReason}}
 
         <div class="forum-form-buttons">
             <a class="f-btn f-secondary" href="{{.Topic.URL}}">{{t .Lang "common.cancel"}}</a>

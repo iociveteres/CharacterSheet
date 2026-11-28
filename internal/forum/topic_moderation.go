@@ -122,7 +122,8 @@ type reasonField struct {
 	Lang string
 	Form modForm
 	// Required is the reason of a ban, which its user reads (decision 10 of the plan).
-	Required bool
+	Required     bool
+	ShowOptional bool
 }
 
 // ReasonField is the reason of a moderator's form: {{template "forum-mod-reason" ($.ReasonField .Form)}}.
@@ -140,14 +141,15 @@ func (m *modForm) checkReason(lang string) {
 		i18n.T(lang, "forum.errors.tooLong", i18n.Params{"count": reasonMaxChars}))
 }
 
-func (m *modForm) checkSection(lang string, sections []Section, current int) {
+func (m *modForm) checkSection(lang string, sections []Section, current int) Section {
 	for _, s := range sections {
 		if s.ID == m.SectionID {
 			m.Check(s.ID != current, "section", i18n.T(lang, "forum.moderation.sameSection"))
-			return
+			return s
 		}
 	}
 	m.AddError("section", i18n.T(lang, "forum.moderation.noSection"))
+	return Section{}
 }
 
 type topicModData struct {
@@ -159,6 +161,12 @@ type topicModData struct {
 	// Sections are the choice of move.
 	Sections []Section
 	Form     modForm
+}
+
+func (d topicModData) ActionReason() reasonField {
+	field := d.ReasonField(d.Form)
+	field.ShowOptional = d.Action == topicMove
+	return field
 }
 
 // moderateTopic is the page of a moderator's action on a topic and the address its form posts to.
@@ -194,7 +202,7 @@ func (f *Forum) moderateTopic(w http.ResponseWriter, r *http.Request, v view) {
 		Action:  action,
 		Heading: action.title(v.Lang),
 		Submit:  action.submit(v.Lang),
-		Form:    modForm{Title: t.Title, SectionID: t.SectionID},
+		Form:    modForm{Title: t.Title},
 	}
 	if action == topicMove {
 		if data.Sections, err = f.sectionList(r.Context()); err != nil {
@@ -209,11 +217,12 @@ func (f *Forum) moderateTopic(w http.ResponseWriter, r *http.Request, v view) {
 			http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 			return
 		}
+		var destination Section
 		switch action {
 		case topicRename:
 			checkTitle(&form.Validator, form.Title, v.Lang)
 		case topicMove:
-			form.checkSection(v.Lang, data.Sections, t.SectionID)
+			destination = form.checkSection(v.Lang, data.Sections, t.SectionID)
 		}
 		form.checkReason(v.Lang)
 		if form.Valid() {
@@ -221,6 +230,9 @@ func (f *Forum) moderateTopic(w http.ResponseWriter, r *http.Request, v view) {
 			if err := f.moderate(r.Context(), v.Viewer, v.Now, entry, change); err != nil {
 				f.host.ServerError(w, r, err)
 				return
+			}
+			if _, moved := entry.Data["fromSection"]; moved {
+				f.host.PutFlash(r, i18n.T(v.Lang, "forum.moderation.topicMoved", i18n.Params{"section": destination.Path()}))
 			}
 			http.Redirect(w, r, t.URL(), http.StatusSeeOther)
 			return
@@ -273,6 +285,8 @@ func topicChange(a topicAction, t Topic, form modForm, by int, at time.Time) (mo
 		return e, set("closed", a == topicClose)
 	case topicMove:
 		e.Action, e.SectionID = actionMoveTopic, form.SectionID
+		// Share the map with the handler so a no-op writes neither a log nor a success message.
+		e.Data = make(map[string]any)
 		return e, func(ctx context.Context, tx pgx.Tx, e *modEntry) error {
 			var from int
 			err := tx.QueryRow(ctx, `

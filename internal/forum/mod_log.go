@@ -184,13 +184,14 @@ func (f *Forum) logLines(ctx context.Context, userID, limit, offset int) ([]logL
 		SELECT l.id, l.action, l.created_at, l.moderator_id, m.name, l.reason,
 		       COALESCE(l.topic_id, 0), COALESCE(t.title, ''), t.deleted_at IS NOT NULL,
 		       COALESCE(l.post_id, 0),
-		       COALESCE(l.section_id, 0), COALESCE(s.name, ''),
+		       COALESCE(l.section_id, 0), COALESCE(CASE WHEN l.action = 'topic.move'
+		           THEN concat_ws(' › ', sp.name, s.name) ELSE s.name END, ''),
 		       COALESCE(l.user_id, 0), COALESCE(u.name, ''),
 		       COALESCE(CASE l.action
 		           WHEN 'topic.rename' THEN l.data->>'title'
 		           WHEN 'section.edit' THEN NULLIF(l.data->>'name', s.name)
 		       END, ''),
-		       COALESCE(fs.name, ''),
+		       concat_ws(' › ', fsp.name, fs.name),
 		       COALESCE(CASE WHEN l.action = 'section.move' THEN (l.data->>'from')::int END, 0),
 		       COALESCE(CASE WHEN l.action = 'section.move' THEN (l.data->>'to')::int END, 0),
 		       l.action = 'user.ban',
@@ -204,8 +205,10 @@ func (f *Forum) logLines(ctx context.Context, userID, limit, offset int) ([]logL
 		JOIN users m ON m.id = l.moderator_id
 		LEFT JOIN forum_topics t ON t.id = l.topic_id
 		LEFT JOIN forum_sections s ON s.id = l.section_id
+		LEFT JOIN forum_sections sp ON sp.id = s.parent_id AND l.action = 'topic.move'
 		LEFT JOIN users u ON u.id = l.user_id
 		LEFT JOIN forum_sections fs ON fs.id = CASE WHEN l.action = 'topic.move' THEN (l.data->>'fromSection')::int END
+		LEFT JOIN forum_sections fsp ON fsp.id = fs.parent_id
 		LEFT JOIN forum_sections fp ON fp.id = CASE WHEN l.action = 'section.edit' THEN (l.data->>'parent')::int END
 		LEFT JOIN forum_sections tp ON tp.id = CASE WHEN l.action = 'section.edit' THEN (l.data->>'parentTo')::int END
 		WHERE $3 = 0 OR l.user_id = $3

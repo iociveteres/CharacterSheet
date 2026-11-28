@@ -6,8 +6,9 @@ import { config, seedUser, type SeedRole } from "./config";
 import { installProbes, type Msg, type Query, type Roll } from "./probes";
 import { eventually } from "./wait";
 
-/** Console noise of the page that is not the sheet's: the analytics script is blocked by the CSP. */
+/** Console noise from analytics when it is blocked or unavailable. */
 const IGNORED = [/umami/i];
+const ANALYTICS_SCRIPT = "https://cloud.umami.is/script.js";
 
 export const NAV_TABS = {
     player: "show-player-sheet",
@@ -77,6 +78,7 @@ export class Player {
         page.on("console", m => {
             if (m.type() !== "error" && m.type() !== "warning") return;
             if (this.ignored.some(re => re.test(m.text()))) return;
+            if (m.location().url === ANALYTICS_SCRIPT && m.text().startsWith("Failed to load resource:")) return;
             this.errors.push(`${m.type()}: ${m.text()}`);
         });
         page.on("pageerror", e => this.errors.push(`pageerror: ${e.message}`));

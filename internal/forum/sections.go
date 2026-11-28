@@ -31,6 +31,13 @@ func (s Section) ParentURL() string {
 	return Section{ID: s.ParentID}.URL()
 }
 
+func (s Section) Path() string {
+	if s.ParentID != 0 {
+		return s.ParentName + " › " + s.Name
+	}
+	return s.Name
+}
+
 // sectionColumns are the columns of Section, in its order, of forum_sections s joined to its
 // parent ps: LEFT JOIN forum_sections ps ON ps.id = s.parent_id.
 const sectionColumns = `s.id, s.name, s.description, s.position, s.mods_only_topics,

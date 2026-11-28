@@ -389,10 +389,13 @@ func TestTopicModerationMenu(t *testing.T) {
 		assert.Equal(t, strings.Contains(body, `href="`+modURL(topic, a)+`"`), false)
 	}
 
-	// The move page offers every section, the topic's own chosen.
+	// The move page names the source and asks for a destination.
 	h.get(t, f, modURL(topic, topicMove))
-	assert.StringContains(t, string(h.page.Body), fmt.Sprintf(`<option value="%d" selected>section</option>`, section))
-	assert.Equal(t, strings.Count(string(h.page.Body), "<option "), 6)
+	body = string(h.page.Body)
+	assert.StringContains(t, body, `<span class="meta">Current section</span><strong>section</strong>`)
+	assert.StringContains(t, body, `<option value="">Choose a section.</option>`)
+	assert.Equal(t, strings.Contains(body, fmt.Sprintf(`<option value="%d"`, section)), false)
+	assert.Equal(t, strings.Count(body, "<option "), 6)
 }
 
 // A banned user reads but writes nothing: the forms of block 2 and 3 refuse them as rights.go does.
