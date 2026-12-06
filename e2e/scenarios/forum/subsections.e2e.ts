@@ -3,13 +3,14 @@
 // the section choice of the new topic form and finds both sections in the
 // breadcrumbs; another participant sees the subsection unread on the home,
 // folds its parent by the arrow and finds it still folded after a reload, then
-// unfolded after unfolding and another reload. Runs on the seeded forum:
+// unfolded after unfolding and another reload. The moderator then moves the
+// topic to an identically named subsection under another parent. Runs on the seeded forum:
 // `npm run seed`, which deletes the subsections of earlier runs.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Browser } from "playwright-core";
 import { launch, Player } from "../../lib/player";
 import { expectNoErrors } from "../../lib/table";
-import { closeSiteNotice, follow, forumSeed, idIn, openForum, openModItem, openSection, setModMode, uniqueTitle } from "../../lib/forum";
+import { closeSiteNotice, expectFits, flash, follow, forumSeed, idIn, moderateTopic, openForum, openModItem, openNotifications, openSection, openTopic, setModMode, topicRow, uniqueTitle } from "../../lib/forum";
 
 describe("forum subsections", () => {
     let browser: Browser;
@@ -19,6 +20,7 @@ describe("forum subsections", () => {
     let parent = 0;
     let child = 0;
     let topic = 0;
+    const childName = uniqueTitle("Subsection");
 
     beforeAll(async () => {
         browser = await launch();
@@ -36,16 +38,15 @@ describe("forum subsections", () => {
 
     it("lets a moderator add a subsection to a section by «+ Subsection»", async () => {
         const page = moderator.page;
-        const name = uniqueTitle("Subsection");
         await openForum(moderator);
         await openModItem(moderator, "/forum/mod/sections");
         await follow(page, page.locator(`#section-${parent} a.forum-new-subsection`));
         expect(await page.locator("#forum-section-parent").inputValue()).toBe(String(parent));
-        await page.fill("#forum-section-name", name);
+        await page.fill("#forum-section-name", childName);
         await follow(page, page.locator("form.forum-mod-form button[type=submit]"));
 
         // The list shows it under its parent, indented.
-        const row = page.locator("li.forum-subrow").filter({ has: page.locator("a.forum-row-title", { hasText: name }) });
+        const row = page.locator("li.forum-subrow").filter({ has: page.getByRole("link", { name: childName, exact: true }) });
         child = Number(/\/forum\/section\/(\d+)/.exec(await row.locator("a.forum-row-title").getAttribute("href") ?? "")?.[1] ?? 0);
         expect(child).toBeGreaterThan(0);
         expect(await row.locator("a.forum-new-subsection").count()).toBe(0);
@@ -110,5 +111,94 @@ describe("forum subsections", () => {
         expect(await childRow.isVisible()).toBe(true);
         expect(await line.isVisible()).toBe(false);
         expectNoErrors([reader]);
+    });
+
+    it("moves a topic between same-named subsections and keeps its links", async () => {
+        const page = moderator.page;
+        const newParent = forumSeed().movedTo;
+        const form = page.locator("form.forum-mod-form");
+        const expectCompact = async () => {
+            const { panel, forum } = await form.evaluate(el => ({
+                panel: el.getBoundingClientRect().width,
+                forum: el.closest("#forum")!.getBoundingClientRect().width,
+            }));
+            expect(panel).toBeLessThan(forum);
+            const desktop = page.viewportSize()!;
+            await page.setViewportSize({ ...desktop, width: 375 });
+            await expectFits(moderator);
+            await page.setViewportSize(desktop);
+        };
+        const subsectionRow = (id: number) => page.locator("li.forum-subrow").filter({
+            has: page.locator(`a.forum-row-title[href="/forum/section/${id}"]`),
+        });
+
+        await openForum(moderator);
+        await openModItem(moderator, "/forum/mod/sections");
+        const parentName = async (id: number) => page.locator(`#section-${id} .forum-row-title`).innerText();
+        const originalPath = `${await parentName(parent)} › ${childName}`;
+        const destinationPath = `${await parentName(newParent)} › ${childName}`;
+        await follow(page, page.locator(`#section-${child} a[href$="/edit"]`));
+        await expectCompact();
+        await follow(page, form.locator('a[href="/forum/mod/sections"]'));
+        await follow(page, page.locator(`#section-${newParent} a.forum-new-subsection`));
+        await page.fill("#forum-section-name", childName);
+        await follow(page, form.locator("button[type=submit]"));
+        const newRow = page.locator(`li.forum-subrow:not(#section-${child})`).filter({
+            has: page.getByRole("link", { name: childName, exact: true }),
+        });
+        const destination = Number((await newRow.locator("a.forum-row-title").getAttribute("href"))?.split("/").at(-1));
+        expect(destination).toBeGreaterThan(0);
+        expect(destination).not.toBe(child);
+
+        await openSection(moderator, child);
+        await openTopic(moderator, topic);
+        const topicPath = `/forum/topic/${topic}`;
+        const postPath = await page.locator("article.forum-post a.num").first().getAttribute("href");
+        expect(postPath).toMatch(/^\/forum\/post\/\d+$/);
+        await moderateTopic(moderator, "pin");
+        await moderateTopic(moderator, "close");
+        await openModItem(moderator, "/mod/move");
+        await expectCompact();
+        const { leftSpace, rightSpace, headingOffset } = await form.evaluate(el => {
+            const panel = el.getBoundingClientRect();
+            const forum = el.closest("#forum")!.getBoundingClientRect();
+            const heading = el.previousElementSibling!.getBoundingClientRect();
+            return { leftSpace: panel.left - forum.left, rightSpace: forum.right - panel.right, headingOffset: heading.left - panel.left };
+        });
+        expect(leftSpace).toBeCloseTo(rightSpace);
+        expect(headingOffset).toBeCloseTo(0);
+        expect(await form.locator(".forum-move-source strong").innerText()).toBe(originalPath);
+        expect(await page.locator("#forum-mod-section").inputValue()).toBe("");
+        expect(await page.locator(`#forum-mod-section option[value="${child}"]`).count()).toBe(0);
+        await page.selectOption("#forum-mod-section", { label: destinationPath });
+        const reason = `Fits the other parent section (${childName})`;
+        await page.fill("#forum-mod-reason", reason);
+        await follow(page, form.locator('button[type="submit"]'));
+        expect(new URL(page.url()).pathname).toBe(topicPath);
+        expect(await flash(moderator)).toContain(destinationPath);
+        const crumbs = page.locator("nav.forum-breadcrumbs a");
+        expect(await crumbs.evaluateAll(links => links.map(a => a.getAttribute("href")))).toEqual(
+            ["/forum/", `/forum/section/${newParent}`, `/forum/section/${destination}`],
+        );
+        expect(await page.locator(".forum-topic-title-marks .forum-mark").count()).toBe(2);
+
+        await openForum(moderator);
+        expect(await subsectionRow(child).locator(".forum-counts").innerText()).toBe("0 topics · 0 posts");
+        expect(await subsectionRow(destination).locator(".forum-counts").innerText()).toBe("1 topic · 1 post");
+        await openModItem(moderator, "/forum/mod/log");
+        const log = page.locator("ul.forum-mod-log li").filter({ hasText: reason });
+        expect(await log.innerText()).toContain(`${originalPath} → ${destinationPath}`);
+        expect(await log.locator(`a[href="${topicPath}"]`).count()).toBe(1);
+        await openSection(moderator, child);
+        expect(await topicRow(moderator, topic).count()).toBe(0);
+        await openSection(moderator, destination);
+        expect(await topicRow(moderator, topic).count()).toBe(1);
+
+        const notifications = await openNotifications(author);
+        expect(notifications.some(note => note.href === topicPath && note.text.includes(`was moved to “${destinationPath}”`))).toBe(true);
+        await author.page.goto(new URL(postPath!, author.base).href);
+        expect(new URL(author.page.url()).pathname).toBe(topicPath);
+        expect(await author.page.locator(".forum-post-body").innerText()).toBe("A topic of the subsection.");
+        expectNoErrors([moderator, author]);
     });
 });

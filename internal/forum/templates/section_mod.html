@@ -8,7 +8,7 @@
 
     {{- /* A new section (no id) or an existing one (section_moderation.go). The name is one text, as
          typed, in every language (decision 3 of the plan). */}}
-    <form class="forum-form forum-panel forum-mod-form" method="POST"
+    <form class="forum-form forum-panel forum-mod-form{{if .Section.ID}} forum-compact-form{{end}}" method="POST"
         action="{{if .Section.ID}}/forum/mod/sections/{{.Section.ID}}/edit{{else}}/forum/mod/sections/new{{end}}">
         <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
         <label class="field-label" for="forum-section-name">{{t .Lang "common.name"}}</label>

@@ -14,7 +14,7 @@
   "sheet.terms.aptitude.off": { "en": "Offence", "ru": "Нападение", "note": "I › СКЛОННОСТИ, с. 24; склонности характеристик берут ключи characteristic.*" },
   "sheet.terms.aptitude.fin": { "en": "Finesse", "ru": "Изящество" },
   "sheet.terms.aptitude.def": { "en": "Defence", "ru": "Защита", "note": "в книге en: Defense" },
-  "sheet.terms.aptitude.psi": { "en": "Psyker", "ru": "Псайкана", "note": "в книге en: Psykana" },
+  "sheet.terms.aptitude.psi": { "en": "Psykana", "ru": "Псайкана", "note": "Склонность Psy" },
   "sheet.terms.aptitude.tec": { "en": "Tech", "ru": "Технология", "note": "в книге en: Technology; так же по-русски зовётся навык Tech-Use" },
   "sheet.terms.aptitude.knw": { "en": "Knowledge", "ru": "Знания" },
   "sheet.terms.aptitude.soc": { "en": "Social", "ru": "Социальная" },

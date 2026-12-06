@@ -15,8 +15,9 @@ describe("aptitudeSuggestions", () => {
             ["Specialisations", ["Off", "Fin", "Def", "Mag", "Tec", "Knw", "Soc", "FC"]],
         ]);
         expect(suggest("", null, true)[1][1]).toContain("Gen");
-        expect(suggest("", null, false, BLACK_CRUSADE_STATS)[1][1]).toContain("Psi");
-        expect(suggest("", null, false, BLACK_CRUSADE_STATS)[1][1]).not.toContain("Mag");
+        expect(suggest("", null, true, BLACK_CRUSADE_STATS)[1][1]).toEqual([
+            "Off", "Fin", "Def", "Psy", "Tec", "Knw", "Soc", "FC", "Gen",
+        ]);
     });
 
     it("leaves out the aptitudes named, in any case", () => {
@@ -32,5 +33,10 @@ describe("aptitudeSuggestions", () => {
         expect(suggest("Off, Te", "TE")).toEqual([["Specialisations", ["Tec"]]]);
         expect(suggest("intel", "intel")).toEqual([["Characteristics", ["I"]]]);
         expect(suggest("WS", "x")).toEqual([]);
+    });
+
+    it("recognizes the legacy Psykana spelling", () => {
+        expect(suggest("Psi", "Psi", false, BLACK_CRUSADE_STATS)).toEqual([["Specialisations", ["Psy"]]]);
+        expect(suggest("Psi, psy", "psy", false, BLACK_CRUSADE_STATS)).toEqual([]);
     });
 });

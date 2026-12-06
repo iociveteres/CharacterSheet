@@ -34,7 +34,7 @@
 {{- /* The reason of a moderator's action, which goes to the log. Dot is reasonField
      (view.ReasonField). */}}
 {{define "forum-mod-reason"}}
-        <label class="field-label" for="forum-mod-reason">{{t .Lang "forum.moderation.reason"}}</label>
+        <label class="field-label" for="forum-mod-reason">{{t .Lang "forum.moderation.reason"}}{{if .ShowOptional}} <span class="meta">{{t .Lang "forum.moderation.reasonOptional"}}</span>{{end}}</label>
         <textarea class="forum-reason" id="forum-mod-reason" name="reason" rows="3"{{if .Required}} required{{end}}
             {{- if .Form.Errors.reason}} aria-invalid="true" aria-describedby="forum-mod-reason-error"{{end}}>{{.Form.Reason}}</textarea>
         {{with .Form.Errors.reason}}<span class="error field-error" id="forum-mod-reason-error">{{.}}</span>{{end}}

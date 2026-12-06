@@ -195,13 +195,14 @@ func notifyOfModeration(ctx context.Context, tx pgx.Tx, e modEntry) error {
 		INSERT INTO forum_notifications (user_id, kind, topic_id, post_id, params, created_at, updated_at)
 		SELECT `+recipient+`, $1, t.id, p.id,
 		       jsonb_strip_nulls(jsonb_build_object('title', t.title))
-		       || CASE WHEN $1 = '`+string(actionMoveTopic)+`' THEN jsonb_build_object('section', s.name) ELSE '{}' END
+		       || CASE WHEN $1 = '`+string(actionMoveTopic)+`' THEN jsonb_build_object('section', concat_ws(' › ', sp.name, s.name)) ELSE '{}' END
 		       || $5::jsonb,
 		       $6, $6
 		-- Every target may be missing: lifting a ban has only its user.
 		FROM (SELECT) one
 		LEFT JOIN forum_topics t ON t.id = $2
-		LEFT JOIN forum_sections s ON s.id = t.section_id
+		LEFT JOIN forum_sections s ON s.id = t.section_id AND $1 = '`+string(actionMoveTopic)+`'
+		LEFT JOIN forum_sections sp ON sp.id = s.parent_id
 		LEFT JOIN forum_posts p ON p.id = $3
 		LEFT JOIN users u ON u.id = $4
 		WHERE `+recipient+` IS NOT NULL AND `+recipient+` <> $7

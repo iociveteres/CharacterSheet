@@ -239,7 +239,7 @@ export const BLACK_CRUSADE_STATS: StatSet = {
         { key: "Off", label: t("sheet.terms.aptitude.off") },
         { key: "Fin", label: t("sheet.terms.aptitude.fin") },
         { key: "Def", label: t("sheet.terms.aptitude.def") },
-        { key: "Psi", label: t("sheet.terms.aptitude.psi") },
+        { key: "Psy", label: t("sheet.terms.aptitude.psi") },
         { key: "Tec", label: t("sheet.terms.aptitude.tec") },
         { key: "Knw", label: t("sheet.terms.aptitude.knw") },
         { key: "Soc", label: t("sheet.terms.aptitude.soc") },

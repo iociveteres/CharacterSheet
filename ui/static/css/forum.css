@@ -1700,6 +1700,29 @@ main.forum-wide {
     border-radius: 3px;
 }
 
+.forum-compact-form,
+.forum-move-content {
+    max-width: 720px;
+    box-sizing: border-box;
+}
+
+.forum-move-content {
+    width: 100%;
+    margin-inline: auto;
+}
+
+.forum-move-source {
+    display: grid;
+    gap: 2px;
+    margin: 0 0 8px;
+    overflow-wrap: anywhere;
+}
+
+#forum .forum-move-content select {
+    width: 100%;
+    min-width: 0;
+}
+
 /* ===== Narrow: lists ===== */
 
 /* Below a tablet the columns would squeeze a title into a few words a line: a row becomes the
