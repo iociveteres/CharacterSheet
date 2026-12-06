@@ -22,15 +22,18 @@ describe("melee grips and parry", () => {
     async function weapon(want: { range: string; balance: string; damage: string; parry: string; added: string | null }) {
         for (const p of [t.a, t.b]) {
             await p.openNavTab("combat");
-            await eventually(async () => ({
-                range: await p.read(`${tab}.rangeTotal`),
-                balance: await p.read(`${melee}.balanceTotal`),
-                damage: await p.read(`${tab}.damageTotal`),
-                parry: await p.read(`${melee}.parryTotal`),
-                added: await p.exists(`${tab}.addedProperties`)
-                    ? await (await p.el(`${tab}.addedProperties`)).evaluate(el => el.textContent)
-                    : null,
-            }), v => expect(v, `${p.name}: the weapon`).toEqual(want));
+            await eventually(() => p.page.evaluate(({ melee, tab }) => {
+                const { find, closedTab, read } = window.__e2e;
+                const attack = find({ path: melee });
+                if (!attack || closedTab(attack)) return null;
+                return {
+                    range: read(`${tab}.rangeTotal`),
+                    balance: read(`${melee}.balanceTotal`),
+                    damage: read(`${tab}.damageTotal`),
+                    parry: read(`${melee}.parryTotal`),
+                    added: find({ path: `${tab}.addedProperties` })?.textContent ?? null,
+                };
+            }, { melee, tab }), v => expect(v, `${p.name}: the weapon`).toEqual(want));
         }
     }
 
@@ -120,6 +123,7 @@ describe("melee grips and parry", () => {
     it("Parry: rolls the weapon's Parry with its modifiers, naming a grip not the primary", async () => {
         const { a, b } = t;
         await a.openNavTab("combat");
+        await a.click(chip("1h"));
         await a.click({ path: melee, sel: ".layout-row.parry .mod-toggle" });
         const created = await a.add(`${melee}.parryMods.items`);
         const mod = `${melee}.parryMods.items.${created.itemId}`;
