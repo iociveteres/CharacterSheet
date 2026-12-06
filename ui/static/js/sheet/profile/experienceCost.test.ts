@@ -39,6 +39,46 @@ describe("the cost of an advancement", () => {
         expect(cost("noLevel")).toBe(200);
         expect(cost("other")).toBe(50);
     });
+
+    it("counts either alternative in one aptitude slot", () => {
+        loadState({
+            experience: {
+                useAptitudes: true,
+                aptitudes: "BS, WS, Off",
+                experienceLog: {
+                    items: {
+                        withoutOffence: { type: "talent", level: 2, aptitudes: "WS or BS, Tec" },
+                        withOffence: { type: "talent", level: 2, aptitudes: "WS or BS, Off" },
+                    },
+                    layouts: {},
+                },
+            },
+        });
+        attachComputeds(testState());
+
+        expect(cost("withoutOffence")).toBe(500);
+        expect(cost("withOffence")).toBe(300);
+    });
+
+    it.each(["Psy", "Psi"])("treats %s as matching both spellings of Psykana", aptitude => {
+        loadState({
+            experience: {
+                useAptitudes: true,
+                aptitudes: `W, ${aptitude}`,
+                experienceLog: {
+                    items: {
+                        core: { type: "talent", level: 2, aptitudes: "W, Psy" },
+                        legacy: { type: "talent", level: 2, aptitudes: "W, Psi" },
+                    },
+                    layouts: {},
+                },
+            },
+        });
+        attachComputeds(testState());
+
+        expect(cost("core")).toBe(300);
+        expect(cost("legacy")).toBe(300);
+    });
 });
 
 describe("the cost of spells and Power Rating in Pathfinder Crusade", () => {

@@ -4,10 +4,11 @@
 import { CHARACTERISTIC_APTITUDES, GENERAL_APTITUDE, type Characteristic, type StatSet } from "../schema/constants";
 import type { SuggestionGroup } from "../components/SuggestField";
 import { t } from "../../i18n";
+import { normalizeAptitude } from "./aptitudeRules";
 
-/** Whether `word`, in upper case, begins the key or a word of the label. */
+/** Whether `word` begins the key or a word of the label. */
 const matches = ({ key, label }: Characteristic, word: string) =>
-    !word || key.toUpperCase().startsWith(word) || label.toUpperCase().split(/\s+/).some(w => w.startsWith(word));
+    !word || key.toLowerCase().startsWith(word) || label.toLowerCase().split(/\s+/).some(w => w.startsWith(word));
 
 /**
  * What the token `query` of `text` can become, null before the player typed
@@ -15,8 +16,8 @@ const matches = ({ key, label }: Characteristic, word: string) =>
  * the character has it without naming.
  */
 export function aptitudeSuggestions(stats: StatSet, text: string, query: string | null, general: boolean): SuggestionGroup[] {
-    const q = (query ?? "").toUpperCase();
-    const tokens = text.split(/[\s,]+/).filter(Boolean).map(t => t.toUpperCase());
+    const q = normalizeAptitude(query ?? "");
+    const tokens = text.split(/[\s,]+/).filter(Boolean).map(normalizeAptitude);
     // The token being typed is not a name the others should give way to.
     const own = tokens.indexOf(q);
     if (query !== null && own >= 0) tokens.splice(own, 1);
@@ -25,7 +26,7 @@ export function aptitudeSuggestions(stats: StatSet, text: string, query: string 
     const group = (label: string, aptitudes: readonly Characteristic[]) => ({
         label,
         options: aptitudes
-            .filter(a => !named.has(a.key.toUpperCase()) && matches(a, q))
+            .filter(a => !named.has(a.key.toLowerCase()) && matches(a, q))
             .map(a => ({ value: a.key, label: `${a.key} — ${a.label}` })),
     });
     return [

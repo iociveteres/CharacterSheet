@@ -2,6 +2,7 @@
 // level, aptitudes and devotion, and the experience spent and remaining.
 import { computed } from "@preact/signals-core";
 import { addItemComputeds } from "../core/state";
+import { normalizeAptitude } from "../characteristics/aptitudeRules";
 import { isPowerRating, powerRatingCost, spellCost } from "../magic/spellcastingRules";
 import { EXPERIENCE_LEVELS_BY_TYPE, POWER_RATING_LEVELS, optionValue } from "../schema/constants";
 import type { SheetSignals } from "../schema/sheet";
@@ -55,9 +56,9 @@ function attachExperienceCost(state: SheetSignals, item: Advancement) {
             const itemApts = (item.aptitudes?.value ?? '')
                 .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
             const charApts = (experience?.aptitudes?.value ?? '')
-                .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+                .split(',').map(normalizeAptitude).filter(Boolean);
             if (!charApts.includes('gen')) charApts.push('gen');
-            matchCount = Math.min(2, itemApts.filter(a => charApts.includes(a)).length);
+            matchCount = Math.min(2, itemApts.filter(a => a.split(/\s+or\s+/).some(option => charApts.includes(normalizeAptitude(option)))).length);
         }
 
         if (useDev) {
