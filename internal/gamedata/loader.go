@@ -20,16 +20,18 @@ type Catalogs map[models.SheetKind]*Catalog
 
 // Catalog holds all loaded game data collections of one sheet kind.
 type Catalog struct {
-	Advancements  *AdvancementIndex
-	Conditions    *ConditionIndex
-	Gear          *GearIndex
-	ArmourMods    *ArmourModIndex
-	Cybernetics   *CyberneticsIndex
-	Melee         *MeleeIndex
-	PsychicPowers *PsychicPowerIndex
-	Ranged        *RangedIndex
-	WeaponMods    *WeaponModIndex
-	TechPowers    *TechPowerIndex
+	Advancements    *AdvancementIndex
+	Conditions      *ConditionIndex
+	Gear            *GearIndex
+	ArmourMods      *ArmourModIndex
+	Cybernetics     *CyberneticsIndex
+	Diseases        *NamedDescriptionIndex
+	Melee           *MeleeIndex
+	MentalDisorders *NamedDescriptionIndex
+	PsychicPowers   *PsychicPowerIndex
+	Ranged          *RangedIndex
+	WeaponMods      *WeaponModIndex
+	TechPowers      *TechPowerIndex
 	// Materials, Inlays and Enchantments are Pathfinder Crusade's: Black
 	// Crusade has no files for them.
 	Materials    *MaterialIndex
@@ -96,7 +98,9 @@ func loadCatalog(fsys fs.FS, dir string) *Catalog {
 	c.loadInto(fsys, dir, "gear.json", into(&c.Gear))
 	c.loadInto(fsys, dir, "armour_mods.json", into(&c.ArmourMods))
 	c.loadInto(fsys, dir, "cybernetics.json", into(&c.Cybernetics))
+	c.loadInto(fsys, dir, "diseases.json", into(&c.Diseases))
 	c.loadInto(fsys, dir, "melee.json", into(&c.Melee))
+	c.loadInto(fsys, dir, "mental_disorders.json", into(&c.MentalDisorders))
 	c.loadInto(fsys, dir, "psychic_powers.json", into(&c.PsychicPowers))
 	c.loadInto(fsys, dir, "ranged.json", into(&c.Ranged))
 	c.loadInto(fsys, dir, "weapon_mods.json", into(&c.WeaponMods))

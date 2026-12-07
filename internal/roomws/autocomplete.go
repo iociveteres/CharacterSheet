@@ -236,11 +236,21 @@ func searchCollection(g *gamedata.Catalog, collection, query string) (json.RawMe
 			return emptyJSONArray, nil
 		}
 		return json.Marshal(g.Cybernetics.Search(query, 10))
+	case "diseases":
+		if g.Diseases == nil {
+			return emptyJSONArray, nil
+		}
+		return json.Marshal(g.Diseases.Search(query, 10))
 	case "melee":
 		if g.Melee == nil {
 			return emptyJSONArray, nil
 		}
 		return json.Marshal(g.Melee.Search(query, 10))
+	case "mentalDisorders":
+		if g.MentalDisorders == nil {
+			return emptyJSONArray, nil
+		}
+		return json.Marshal(g.MentalDisorders.Search(query, 10))
 	case "psychicPowers":
 		if g.PsychicPowers == nil {
 			return emptyJSONArray, nil
@@ -324,8 +334,20 @@ func getClientJSON(g *gamedata.Catalog, collection, name string) (json.RawMessag
 			return nil, false
 		}
 		return e.ClientJSON(), true
+	case "diseases":
+		e := g.Diseases.GetByName(name)
+		if e == nil {
+			return nil, false
+		}
+		return e.ClientJSON(), true
 	case "melee":
 		e := g.Melee.GetByName(name)
+		if e == nil {
+			return nil, false
+		}
+		return e.ClientJSON(), true
+	case "mentalDisorders":
+		e := g.MentalDisorders.GetByName(name)
 		if e == nil {
 			return nil, false
 		}

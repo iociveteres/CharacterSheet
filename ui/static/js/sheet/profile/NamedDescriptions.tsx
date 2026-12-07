@@ -65,9 +65,13 @@ export const Talents = () => (
 
 export const Mutations = () => <NamedDescriptionList dataId="mutations.list.items" id="mutations" />;
 
-export const Diseases = () => <NamedDescriptionList dataId="diseases.list.items" id="diseases" />;
+export function Diseases() {
+    const { kindName } = useSheet();
+    return <NamedDescriptionList dataId="diseases.list.items" id="diseases" collection={kindName === "black_crusade" ? "diseases" : undefined} />;
+}
 
 export function MentalDisorders() {
+    const { kindName } = useSheet();
     return (
         <>
             <Scope dataId="mentalDisorders" class="layout-column centered-bar item-like-height">
@@ -78,7 +82,8 @@ export function MentalDisorders() {
                     </label>
                 </div>
             </Scope>
-            <NamedDescriptionList dataId="mentalDisorders.list.items" id="mental-disorders" />
+            <NamedDescriptionList dataId="mentalDisorders.list.items" id="mental-disorders"
+                collection={kindName === "black_crusade" ? "mentalDisorders" : undefined} />
         </>
     );
 }

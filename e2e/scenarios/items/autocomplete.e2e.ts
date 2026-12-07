@@ -31,6 +31,8 @@ const CASES: Case[] = [
     { collection: "gear", grid: "gear", query: "Gamb", stale: "description" },
     { collection: "cybernetics", grid: "cybernetics", query: "Bion", stale: "description" },
     { collection: "conditions", grid: "conditions", query: "Frenz" },
+    { collection: "diseases", grid: "diseases", query: "Nurgle's Rot", stale: "description" },
+    { collection: "mentalDisorders", grid: "mentalDisorders", query: "Phobia", stale: "description" },
     { collection: "advancements", grid: "experienceLog", query: "WS +" },
     { collection: "ranged", grid: "rangedAttacks", query: "Flin", stale: "special", roll: "rangedAttack", tested: true },
     { collection: "melee", grid: "meleeAttacks", query: "Warh", stale: "grip", editStale: ".grip-edit", roll: "meleeAttack", tested: true },

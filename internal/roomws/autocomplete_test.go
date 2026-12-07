@@ -86,11 +86,45 @@ func TestConditionsCollection(t *testing.T) {
 	}
 }
 
+func TestNamedDescriptionCollections(t *testing.T) {
+	catalogs := gamedata.LoadFS(fstest.MapFS{
+		"assets/diseases.json":         {Data: []byte(`[{"name":"Nurgle's Rot","name_ru":"Гниль Нургла","description":"Симптомы и лечение","page":471}]`)},
+		"assets/mental_disorders.json": {Data: []byte(`[{"name":"Phobia","name_ru":"Фобия","description":"Тест W+0","roll":{"min":74,"max":77}}]`)},
+	})
+	bc, pf := catalogs[models.KindBlackCrusade], catalogs[models.KindPathfinderCrusade]
+	for _, tt := range []struct {
+		collection, en, ru, wantSearch, wantApply string
+	}{
+		{"diseases", "rot", "ГНиЛЬ", `[{"name":"Nurgle's Rot","name_ru":"Гниль Нургла"}]`, `{"name":"Nurgle's Rot","description":"Симптомы и лечение"}`},
+		{"mentalDisorders", "phob", "ФОБ", `[{"name":"Phobia","name_ru":"Фобия"}]`, `{"name":"Phobia","description":"Тест W+0"}`},
+	} {
+		t.Run(tt.collection, func(t *testing.T) {
+			for _, query := range []string{tt.en, tt.ru} {
+				got, err := searchCollection(bc, tt.collection, query)
+				if err != nil || string(got) != tt.wantSearch {
+					t.Errorf("search %q = %s, %v; want %s", query, got, err, tt.wantSearch)
+				}
+				got, err = searchCollection(pf, tt.collection, query)
+				if err != nil || string(got) != "[]" {
+					t.Errorf("Pathfinder search %q = %s, %v; want []", query, got, err)
+				}
+			}
+			var entries []gamedata.CollectionEntry
+			if err := json.Unmarshal([]byte(tt.wantSearch), &entries); err != nil {
+				t.Fatal(err)
+			}
+			if got, ok := getClientJSON(bc, tt.collection, entries[0].Name); !ok || string(got) != tt.wantApply {
+				t.Errorf("apply = %s, %v; want %s", got, ok, tt.wantApply)
+			}
+		})
+	}
+}
+
 // gamedata.Load leaves a collection whose asset file is missing, or was
 // skipped as malformed, as a nil index.
 func TestCollectionsWithoutAsset(t *testing.T) {
 	g := gamedata.LoadFS(fstest.MapFS{"assets/placeholder.json": {Data: []byte(`[]`)}})[models.KindBlackCrusade]
-	for _, c := range []string{"advancements", "conditions", "gear", "cybernetics", "melee", "psychicPowers", "ranged", "techPowers", "materials", "inlays", "enchantments", "talents", "traits", "powerShields"} {
+	for _, c := range []string{"advancements", "conditions", "gear", "cybernetics", "diseases", "melee", "mentalDisorders", "psychicPowers", "ranged", "techPowers", "materials", "inlays", "enchantments", "talents", "traits", "powerShields"} {
 		got, err := searchCollection(g, c, "a")
 		if err != nil || string(got) != "[]" {
 			t.Errorf("%s: search got %s, %v", c, got, err)
