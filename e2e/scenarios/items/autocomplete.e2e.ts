@@ -22,6 +22,8 @@ interface Case {
     tested?: boolean;
     /** The entry picked and what its Magic test sets in the roll (magic/spellRoll.ts). */
     fromTest?: { entry: string; roll: object };
+    /** A rulebook effect present in the selected description. */
+    descriptionIncludes?: string;
 }
 
 const CASES: Case[] = [
@@ -33,6 +35,8 @@ const CASES: Case[] = [
     { collection: "conditions", grid: "conditions", query: "Frenz" },
     { collection: "diseases", grid: "diseases", query: "Nurgle's Rot", stale: "description" },
     { collection: "mentalDisorders", grid: "mentalDisorders", query: "Phobia", stale: "description" },
+    { collection: "mutations", grid: "mutations", query: "Крылья Мухи", stale: "description", descriptionIncludes: "Flyer (A.b)" },
+    { collection: "mutations", grid: "mutations", query: "Infernal Squire (Nurgle)", stale: "description", descriptionIncludes: "Чумоноса" },
     { collection: "advancements", grid: "experienceLog", query: "WS +" },
     { collection: "ranged", grid: "rangedAttacks", query: "Flin", stale: "special", roll: "rangedAttack", tested: true },
     { collection: "melee", grid: "meleeAttacks", query: "Warh", stale: "grip", editStale: ".grip-edit", roll: "meleeAttack", tested: true },
@@ -61,7 +65,7 @@ describe.skipIf(!config.gamedata)("autocomplete", () => {
     });
 
     for (const c of CASES) {
-        it(`${c.collection}: the picked entry fills the item for both players and after a reload`, async () => {
+        it(`${c.collection}: ${c.query} fills the item for both players and after a reload`, async () => {
             const { a, b } = t;
             const item = await addItem(a, await showGrid(a, grid(c.grid)));
             const stale = c.stale && `${item}.${c.stale}`;
@@ -98,6 +102,7 @@ describe.skipIf(!config.gamedata)("autocomplete", () => {
             const applied = await a.waitReceived(m => m.type === "autocompleteApplied" && m.path === item, "autocompleteApplied");
             const entry = applied.changes;
             expect(entry.name).toBe(picked);
+            if (c.descriptionIncludes) expect(entry.description).toContain(c.descriptionIncludes);
             await b.waitReceived(m => m.type === "autocompleteApplied" && m.path === item, "autocompleteApplied");
 
             const check = async (p: Player, when: string) => {

@@ -12,7 +12,8 @@ import (
 type indexable interface {
 	initRaw(json.RawMessage)
 	ClientJSON() json.RawMessage
-	getLowerNames() (string, string)
+	getLowerName() string
+	matchName(string) (prefix, contains bool)
 }
 
 // CollectionEntry is the base entry type for simple name-searchable collections.
@@ -22,9 +23,10 @@ type CollectionEntry struct {
 	Name   string `json:"name"`
 	NameRu string `json:"name_ru,omitempty"`
 
-	raw         json.RawMessage
-	nameLower   string
-	nameRuLower string
+	raw          json.RawMessage
+	nameLower    string
+	nameRuLower  string
+	aliasesLower []string
 }
 
 func (e *CollectionEntry) initRaw(raw json.RawMessage) {
@@ -33,9 +35,23 @@ func (e *CollectionEntry) initRaw(raw json.RawMessage) {
 	e.nameRuLower = strings.ToLower(e.NameRu)
 }
 
-func (e *CollectionEntry) ClientJSON() json.RawMessage     { return e.raw }
-func (e *CollectionEntry) getLowerNames() (string, string) { return e.nameLower, e.nameRuLower }
-func (e *CollectionEntry) entryName() string               { return e.Name }
+func (e *CollectionEntry) ClientJSON() json.RawMessage { return e.raw }
+func (e *CollectionEntry) getLowerName() string        { return e.nameLower }
+func (e *CollectionEntry) entryName() string           { return e.Name }
+
+func (e *CollectionEntry) matchName(query string) (prefix, contains bool) {
+	prefix = strings.HasPrefix(e.nameLower, query) || strings.HasPrefix(e.nameRuLower, query)
+	contains = strings.Contains(e.nameLower, query) || strings.Contains(e.nameRuLower, query)
+	if !prefix {
+		for _, alias := range e.aliasesLower {
+			if strings.HasPrefix(alias, query) {
+				return true, true
+			}
+			contains = contains || strings.Contains(alias, query)
+		}
+	}
+	return prefix, contains
+}
 
 // Index is a generic name-searchable collection.
 // T is the entry value type (CollectionEntry or a struct embedding it).
@@ -86,8 +102,7 @@ func (idx *Index[T, PT]) GetByName(name string) *T {
 	}
 	n := strings.ToLower(strings.TrimSpace(name))
 	for i := range idx.data {
-		nl, _ := PT(&idx.data[i]).getLowerNames()
-		if nl == n {
+		if PT(&idx.data[i]).getLowerName() == n {
 			return &idx.data[i]
 		}
 	}
@@ -102,7 +117,7 @@ func (idx *Index[T, PT]) All() []T {
 	return idx.data
 }
 
-// Search returns up to limit entries whose name or name_ru contains query
+// Search returns up to limit entries whose name, translation or alias contains query
 // (case-insensitive). Prefix matches are returned before substring matches.
 func (idx *Index[T, PT]) Search(query string, limit int) []T {
 	if idx == nil {
@@ -118,9 +133,7 @@ func (idx *Index[T, PT]) Search(query string, limit int) []T {
 
 	var prefix, substr []T
 	for i := range idx.data {
-		nl, nrlu := PT(&idx.data[i]).getLowerNames()
-		isPrefix := strings.HasPrefix(nl, q) || strings.HasPrefix(nrlu, q)
-		isSub := !isPrefix && (strings.Contains(nl, q) || strings.Contains(nrlu, q))
+		isPrefix, isSub := PT(&idx.data[i]).matchName(q)
 		if isPrefix {
 			prefix = append(prefix, idx.data[i])
 		} else if isSub {

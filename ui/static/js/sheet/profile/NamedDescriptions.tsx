@@ -63,7 +63,11 @@ export const Talents = () => (
     <NamedDescriptionList dataId="talents.list.items" id="talents" collection="talents" />
 );
 
-export const Mutations = () => <NamedDescriptionList dataId="mutations.list.items" id="mutations" />;
+export function Mutations() {
+    const { kindName } = useSheet();
+    return <NamedDescriptionList dataId="mutations.list.items" id="mutations"
+        collection={kindName === "black_crusade" ? "mutations" : undefined} />;
+}
 
 export function Diseases() {
     const { kindName } = useSheet();

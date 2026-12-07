@@ -28,6 +28,7 @@ type Catalog struct {
 	Diseases        *NamedDescriptionIndex
 	Melee           *MeleeIndex
 	MentalDisorders *NamedDescriptionIndex
+	Mutations       *NamedDescriptionIndex
 	PsychicPowers   *PsychicPowerIndex
 	Ranged          *RangedIndex
 	WeaponMods      *WeaponModIndex
@@ -101,6 +102,7 @@ func loadCatalog(fsys fs.FS, dir string) *Catalog {
 	c.loadInto(fsys, dir, "diseases.json", into(&c.Diseases))
 	c.loadInto(fsys, dir, "melee.json", into(&c.Melee))
 	c.loadInto(fsys, dir, "mental_disorders.json", into(&c.MentalDisorders))
+	c.loadInto(fsys, dir, "mutations.json", into(&c.Mutations))
 	c.loadInto(fsys, dir, "psychic_powers.json", into(&c.PsychicPowers))
 	c.loadInto(fsys, dir, "ranged.json", into(&c.Ranged))
 	c.loadInto(fsys, dir, "weapon_mods.json", into(&c.WeaponMods))

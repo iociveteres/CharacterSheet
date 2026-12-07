@@ -267,13 +267,15 @@ export function GearTab({ money }: { money?: ComponentChildren }) {
 }
 
 export function AdvancementsTab() {
+    const { kindName } = useSheet();
     return (
         <NavTab id="show-advancements" label={t("sheet.terms.tab.advancements")} panelId="advancements" panelClass="advancements">
             <div id="advancements-grid">
                 <Experience />
 
                 <div>
-                    <h2 class="align-self-center">{t("sheet.terms.block.mutations")}</h2>
+                    <h2 class="align-self-center">{kindName === "black_crusade"
+                        ? t("sheet.terms.block.mutationsAndGifts") : t("sheet.terms.block.mutations")}</h2>
                     <Mutations />
                 </div>
                 <div>

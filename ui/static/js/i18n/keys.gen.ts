@@ -929,6 +929,7 @@ export interface I18nParams {
     "sheet.terms.block.mentalDisorders": {};
     "sheet.terms.block.money": {};
     "sheet.terms.block.mutations": {};
+    "sheet.terms.block.mutationsAndGifts": {};
     "sheet.terms.block.notes": {};
     "sheet.terms.block.permanent": {};
     "sheet.terms.block.powerShields": {};
