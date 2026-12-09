@@ -14,15 +14,17 @@ import { ItemGrid } from "../components/ItemGrid";
 import { Scope } from "../components/Scope";
 import { SuggestField, filterGroups, useQueryAtCaret } from "../components/SuggestField";
 import { TextMarks } from "../components/TextMarks";
-import { AP_TYPES, ENTRY_TYPES, ROLL_DOMAINS, ROLL_DOMAIN_MODES, ROLL_DOMAIN_MODES_TITLE, WEAPON_FIELDS, type Characteristic } from "../schema/constants";
+import { AP_TYPES, ENTRY_TYPES, ROLL_DOMAINS, ROLL_DOMAIN_MODES, ROLL_DOMAIN_MODES_TITLE, WEAPON_FIELDS, optionValue, type Characteristic } from "../schema/constants";
 import { THIS_ITEM, WEAPON_GROUPS, WEAPON_KINDS, WEAPON_PROFILES, unknownWeaponWords, weaponNames } from "../modifiers/weaponWords";
 import { anyScope, characteristicSuggestions, insertToken, tokenAt } from "../characteristics/characteristicSuggestions";
 import { characteristicsOf } from "../modifiers/entries";
+import { isTraitRating } from "../modifiers/traitRatings";
 import { namesSheetSkill, skillNameGroups } from "../characteristics/skillNames";
 import { t } from "../../i18n";
 
 /** Types whose entry names a characteristic or a skill. */
-const NAMED_TYPES = new Set(["char_bonus", "char_cap", "char_cap_bonus", "char_override", "roll_bonus", "skill_bonus", "weapon_bonus"]);
+const NAMED_TYPES = new Set(["char_bonus", "char_cap", "char_cap_bonus", "char_override", "unnatural_rating", "roll_bonus", "skill_bonus", "weapon_bonus"]);
+const ARMOUR_TRAITS = AP_TYPES.filter(option => optionValue(option) !== "other");
 
 function ValueField({ field, label }: { field: string; label: string }) {
     return (
@@ -30,6 +32,20 @@ function ValueField({ field, label }: { field: string; label: string }) {
             <span class="field-label">{label}</span>
             <TextField field={field} class="textlike" placeholder={t("sheet.entries.valuePlaceholder")} />
         </span>
+    );
+}
+
+function RatingField({ field }: { field: "unnaturalBonus" | "apValue" }) {
+    const { state } = useSheet();
+    const raw = String(valueAt(state, joinPath(usePath(), field)) ?? "");
+    const invalid = raw.trim() !== "" && !isTraitRating(raw);
+    return (
+        <label class="field-stack">
+            <span class="field-label">{t("sheet.entries.rating")}</span>
+            <TextField field={field} class={invalid ? "textlike trait-rating invalid" : "textlike trait-rating"}
+                placeholder={t("sheet.entries.ratingPlaceholder")} title={t("sheet.entries.ratingSyntax")}
+                aria-invalid={invalid || undefined} />
+        </label>
     );
 }
 
@@ -59,6 +75,8 @@ function EntryValues({ type }: { type: string }) {
                     <ValueField field="overrideUnnatural" label={t("sheet.entries.unnatural")} />
                 </span>
             );
+        case "unnatural_rating":
+            return <span class="entry-field-group"><RatingField field="unnaturalBonus" /></span>;
         case "roll_bonus":
             return <span class="value-roll-bonus entry-field-group"><ValueField field="rollBonus" label={t("sheet.entries.char")} /></span>;
         case "skill_bonus":
@@ -89,15 +107,18 @@ function EntryValues({ type }: { type: string }) {
                 </span>
             );
         case "bonus_ap":
+        case "armour_trait_rating": {
+            const isTrait = type === "armour_trait_rating";
             return (
                 <span class="value-bonus-ap entry-field-group">
                     <span class="field-stack">
-                        <span class="field-label">{t("sheet.entries.apType")}</span>
-                        <Select field="apType" class="textlike" options={AP_TYPES} />
+                        <span class="field-label">{isTrait ? t("sheet.entries.defensiveTrait") : t("sheet.entries.apType")}</span>
+                        <Select field="apType" class="textlike" options={isTrait ? ARMOUR_TRAITS : AP_TYPES} />
                     </span>
-                    <ValueField field="apValue" label={t("sheet.entries.ap")} />
+                    {isTrait ? <RatingField field="apValue" /> : <ValueField field="apValue" label={t("sheet.entries.ap")} />}
                 </span>
             );
+        }
         default:
             return null;
     }

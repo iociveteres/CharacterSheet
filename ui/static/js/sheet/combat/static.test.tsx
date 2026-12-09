@@ -378,7 +378,7 @@ describe("Armour", () => {
         expect(hoverLines(part("body").querySelector('[data-id="total"]')!))
             .toEqual(["Total damage absorption 16", "Carapace +6", "Toughness bonus +7", "Daemonic +2", "Haste (Other) +1"]);
         expect(hoverLines(part("body").querySelector('[data-id="toughnessSuper"]')!))
-            .toEqual(["Toughness bonus and daemonic armour 9", "T 35: +3", "Unnatural T +4", "Daemonic +2"]);
+            .toEqual(["Toughness bonus with Daemonic 9", "T 35: +3", "Unnatural T +4", "Daemonic +2"]);
 
         const toggle = (id: string) => part(id).querySelector<HTMLButtonElement>(".armour-extra-toggle")!;
         // A closed dropdown is not rendered.

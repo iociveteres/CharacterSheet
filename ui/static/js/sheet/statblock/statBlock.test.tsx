@@ -483,7 +483,7 @@ describe("StatBlock", () => {
         ]);
         expect(hoverLines(head.querySelector('[data-id="superArmourSub"]')!).slice(1)).toEqual(["Power Armour 4"]);
         expect(hoverLines(head.querySelector('[data-id="toughnessSuper"]')!))
-            .toEqual(["Toughness bonus and daemonic armour 7", "T 45: +4", "Unnatural T +1", "Daemonic +2"]);
+            .toEqual(["Toughness bonus with Daemonic 7", "T 45: +4", "Unnatural T +1", "Daemonic +2"]);
         // The shield of the right arm; the body is not covered by the gear: its own armour counts.
         expect(hoverLines($('.stat-armour [data-id="rightArm"]'))).toContain("Shield (shield) +4");
         const body = $('.stat-armour [data-id="body"]');

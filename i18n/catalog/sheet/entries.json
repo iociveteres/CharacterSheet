@@ -1,5 +1,9 @@
 {
   "sheet.entries.valuePlaceholder": { "en": "0 or X", "ru": "0 или X", "note": "X — число стаков состояния; пишется латиницей" },
+  "sheet.entries.rating": { "en": "Rating", "ru": "Рейтинг" },
+  "sheet.entries.defensiveTrait": { "en": "Trait", "ru": "Трейт" },
+  "sheet.entries.ratingPlaceholder": { "en": "2/+1", "ru": "2/+1" },
+  "sheet.entries.ratingSyntax": { "en": "4 sets a rating. +4 adds to the highest rating. 2/+1 uses whichever gives the higher total. X is the number of stacks.", "ru": "4 задаёт рейтинг. +4 прибавляется к наибольшему рейтингу. 2/+1 выбирает вариант с большим итогом. X — число стаков." },
   "sheet.entries.char": { "en": "Char.", "ru": "Хар.", "note": "значение для характеристики в записи состояния" },
   "sheet.entries.unnatural": { "en": "Unnat.", "ru": "Сверхъест.", "note": "сверхъестественная часть характеристики" },
   "sheet.entries.value": { "en": "Value", "ru": "Значение" },

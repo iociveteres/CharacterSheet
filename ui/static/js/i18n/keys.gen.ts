@@ -394,6 +394,7 @@ export interface I18nParams {
     "sheet.entries.char": {};
     "sheet.entries.characteristicsPlaceholder": {};
     "sheet.entries.characteristicsTitle": { "any": string | number };
+    "sheet.entries.defensiveTrait": {};
     "sheet.entries.group.all": {};
     "sheet.entries.group.groups": {};
     "sheet.entries.group.item": {};
@@ -401,6 +402,9 @@ export interface I18nParams {
     "sheet.entries.group.weapons": {};
     "sheet.entries.initiative": {};
     "sheet.entries.movement": {};
+    "sheet.entries.rating": {};
+    "sheet.entries.ratingPlaceholder": {};
+    "sheet.entries.ratingSyntax": {};
     "sheet.entries.skillName": {};
     "sheet.entries.thisItem": {};
     "sheet.entries.thisItemTitle": { "word": string | number };
@@ -777,6 +781,7 @@ export interface I18nParams {
     "sheet.rolls.test.testedOnCast": {};
     "sheet.rolls.unknownTerms": { "terms": string | number };
     "sheet.schema.entryType.ablativeWounds": {};
+    "sheet.schema.entryType.armourTraitRating": {};
     "sheet.schema.entryType.bonusAp": {};
     "sheet.schema.entryType.charBonus": {};
     "sheet.schema.entryType.charCap": {};
@@ -786,6 +791,7 @@ export interface I18nParams {
     "sheet.schema.entryType.movementBonus": {};
     "sheet.schema.entryType.rollBonus": {};
     "sheet.schema.entryType.skillBonus": {};
+    "sheet.schema.entryType.unnaturalRating": {};
     "sheet.schema.entryType.weaponBonus": {};
     "sheet.schema.rollDomain.compensation": {};
     "sheet.schema.rollDomain.melee": {};

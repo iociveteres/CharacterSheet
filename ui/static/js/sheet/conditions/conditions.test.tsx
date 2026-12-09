@@ -6,6 +6,8 @@ import { applyRemote, flush, getDataPath, loadSheet, loadState, onSheetTeardown,
 import { resolvePath, updateSignalAtPath } from "../core/sync";
 import { renderSheet } from "../Sheet";
 import { Characteristics } from "../characteristics/Characteristics";
+import { unnaturalSummary } from "../characteristics/characteristicSummary";
+import { armourComputeds } from "../gear/armourRules";
 import { ConditionsControl } from "./ConditionsControl";
 import { Conditions } from "./Conditions";
 
@@ -254,6 +256,82 @@ describe("Conditions", () => {
         });
         expect(entryIds("c1")).toEqual(["y1"]);
         expect(field("y1", "cap")!.value).toBe("40");
+    });
+
+    it("recalculates Unnatural ratings after autocomplete, manual edits and overrides", () => {
+        rendered = renderBlock(<Conditions />);
+        const ws = () => value("characteristics.WS.calculatedUnnatural");
+        const path = "conditions.list.items.c2";
+        const ratingPath = `${path}.entries.items.r1`;
+        act(() => {
+            updateSignalAtPath(testState(), "characteristics.WS.unnatural", "6");
+            applyRemote({
+                type: "autocompleteApplied",
+                path,
+                changes: {
+                    name: "Synthmuscle",
+                    enabled: true,
+                    entries: { items: { r1: { type: "unnatural_rating", name: "WS", unnaturalBonus: "4" } }, layouts: { r1: pos(0, 0) } },
+                },
+            });
+        });
+        expect(field("r1", "unnaturalBonus")!.value).toBe("4");
+        expect(ws()).toBe(7); // The saved +1 from Frenzy still counts.
+
+        act(() => updateSignalAtPath(testState(), `${ratingPath}.unnaturalBonus`, "+4"));
+        expect(ws()).toBe(11);
+        expect(value("characteristics.WS.bonusSuccesses")).toBe(5);
+        expect(unnaturalSummary(testState(), "WS")).toContain("Synthmuscle +4");
+
+        act(() => {
+            updateSignalAtPath(testState(), `${ratingPath}.unnaturalBonus`, "8/+2");
+            updateSignalAtPath(testState(), "characteristics.WS.unnatural", "5");
+        });
+        expect(ws()).toBe(9);
+        expect(unnaturalSummary(testState(), "WS")).toContain("Synthmuscle (8)");
+
+        act(() => applyRemote({
+            type: "createItem", path: `${path}.entries.items`, itemId: "override",
+            init: { type: "char_override", name: "WS", overrideUnnatural: "0" },
+        }));
+        expect(ws()).toBe(3);
+
+        act(() => updateSignalAtPath(testState(), `${ratingPath}.unnaturalBonus`, "8/2"));
+        expect(field("r1", "unnaturalBonus")!.getAttribute("aria-invalid")).toBe("true");
+        expect(ws()).toBe(1);
+    });
+
+    it("adds Daemonic sources and applies only the better of Natural Armour and Machine", () => {
+        const state = loadSheet({ armour: { body: { armourValue: 3 }, naturalArmourValue: 4, machineValue: 2 } });
+        const armour = armourComputeds(state);
+        const body = armour.parts.body;
+        const path = "conditions.list.items";
+        expect(body.total.value - armour.toughnessBase.value).toBe(7);
+        expect(armour.machine.value.ap).toBe(2);
+        act(() => {
+            applyRemote({
+                type: "createItem", path, itemId: "pseudo",
+                init: { enabled: true, entries: { items: { e: { type: "armour_trait_rating", apType: "daemonic", apValue: "+3" } } } },
+            });
+            applyRemote({
+                type: "createItem", path, itemId: "warp",
+                init: {
+                    enabled: true, stacks: 3,
+                    entries: { items: {
+                        e: { type: "armour_trait_rating", apType: "daemonic", apValue: "+2" },
+                        m: { type: "armour_trait_rating", apType: "machine", apValue: "+X" },
+                    } },
+                },
+            });
+        });
+        expect(body.toughnessSuper.value - armour.toughnessBase.value).toBe(5);
+        expect(body.total.value - body.toughnessSuper.value).toBe(8);
+        expect(armour.misc.value.map(({ apType, ap }) => [apType, ap])).toEqual([
+            ["daemonic", 3], ["daemonic", 2], ["machine", 2], ["machine", 3],
+        ]);
+        act(() => updateSignalAtPath(state, `${path}.warp.enabled`, false));
+        expect(body.toughnessSuper.value - armour.toughnessBase.value).toBe(3);
+        expect(body.total.value - body.toughnessSuper.value).toBe(7);
     });
 
     it("autocompletes the name field from the conditions collection", () => {

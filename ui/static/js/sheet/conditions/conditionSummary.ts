@@ -3,6 +3,7 @@
 import { AP_TYPES, ROLL_DOMAINS, WEAPON_FIELDS, optionLabel, optionValue } from "../schema/constants";
 import type { SheetSignals } from "../schema/sheet";
 import { isStackExpr, resolveStackExpr } from "../modifiers/entryValues";
+import { parseTraitRating } from "../modifiers/traitRatings";
 import { signed } from "../components/format";
 import type { Entry } from "../modifiers/entries";
 import { idsInOrder } from "../core/gridOrder";
@@ -35,6 +36,17 @@ export function entrySummary(entry: Entry, stacks: number): string | null {
                 filled(entry.overrideUnnatural) && t("sheet.conditions.summary.unnaturalSet", { value: value(entry.overrideUnnatural) }),
             ].filter(Boolean);
             return name && parts.length ? `${name} ${parts.join(", ")}` : null;
+        }
+        case "unnatural_rating":
+        case "armour_trait_rating": {
+            const unnatural = entry.type.value === "unnatural_rating";
+            const rating = parseTraitRating(unnatural ? entry.unnaturalBonus?.value : entry.apValue?.value, stacks, null);
+            if (!rating) return null;
+            const text = [rating.rating, rating.bonus === undefined ? undefined : signed(rating.bonus)]
+                .filter(part => part !== undefined).join("/");
+            if (unnatural) return name ? `${name} ${t("sheet.conditions.summary.unnatural", { value: `(${text})` })}` : null;
+            const type = AP_TYPES.find(o => optionValue(o) === entry.apType?.value && optionValue(o) !== "other");
+            return type ? `${optionLabel(type)} (${text})` : null;
         }
         case "roll_bonus": {
             const bonus = value(entry.rollBonus);

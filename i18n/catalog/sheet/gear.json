@@ -39,7 +39,7 @@
   "sheet.gear.armour.woundsRemaining": { "en": "Remaining", "ru": "Осталось" },
   "sheet.gear.armour.toughnessBase": { "en": "Toughness Base", "ru": "База Стойкости" },
   "sheet.gear.armour.toughnessBaseTitle": { "en": "Toughness bonus (T.base = Characteristic / 10)", "ru": "Бонус Стойкости (T.base = характеристика / 10)" },
-  "sheet.gear.armour.toughnessDaemonic": { "en": "Toughness bonus and daemonic armour {value}", "ru": "Бонус Стойкости и демоническая броня {value}" },
+  "sheet.gear.armour.toughnessDaemonic": { "en": "Toughness bonus with Daemonic {value}", "ru": "Бонус Стойкости с трейтом «Демонический» {value}" },
   "sheet.gear.armour.toughnessBonus": { "en": "Toughness bonus {value}", "ru": "Бонус Стойкости {value}" },
   "sheet.gear.armour.unnaturalT": { "en": "Unnatural T {value}", "ru": "Сверхъест. T {value}" },
   "sheet.gear.armour.totalAbsorption": { "en": "Total damage absorption {value}", "ru": "Общее поглощение урона {value}" },

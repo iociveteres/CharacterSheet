@@ -8,7 +8,8 @@ import { normalizeSkillName } from "./skillNames";
 import { resolveStackExpr } from "../modifiers/entryValues";
 import { signed } from "../components/format";
 import { characteristicCaps } from "./caps";
-import { characteristicsOf, collectEntries, type Entry, type EntryRef } from "../modifiers/entries";
+import { collectEntries, type Entry, type EntryRef } from "../modifiers/entries";
+import { characteristicEntries as entriesOn, characteristicOverride, unnaturalRating } from "./characteristicRules";
 import { resolvePath } from "../core/sync";
 import { t } from "../../i18n";
 
@@ -20,23 +21,13 @@ const num = (s: { value: unknown } | undefined) => Number(s?.value) || 0;
 const sourceName = ({ source }: EntryRef) => String(source.name?.value || "—");
 const valueOf = ({ entry, stacks }: EntryRef, field: EntryField) => resolveStackExpr(entry[field]?.value, stacks);
 
-/** The entries of `type` that name the characteristic `key`. */
-const entriesOn = (state: SheetSignals, type: string, key: string) =>
-    collectEntries(state, type, e => characteristicsOf(state, e.name?.value).keys.has(key));
-
 /** "Rage +10" for each entry whose `field` adds something. */
 export const addedLines = (refs: readonly EntryRef[], field: EntryField) =>
     refs.flatMap(ref => (valueOf(ref, field) ? [`${sourceName(ref)} ${signed(valueOf(ref, field))}`] : []));
 
 /** What sets `field` in place of the permanent value: the highest override that fills it. */
-function override(refs: readonly EntryRef[], field: EntryField): string | null {
-    let best: { ref: EntryRef; value: number } | null = null;
-    for (const ref of refs) {
-        if (String(ref.entry[field]?.value ?? "").trim() === "") continue;
-        const value = valueOf(ref, field);
-        if (!best || value > best.value) best = { ref, value };
-    }
-    return best && t("sheet.characteristics.summary.sets", { source: sourceName(best.ref), value: best.value });
+function overrideLine(override: NonNullable<ReturnType<typeof characteristicOverride>>): string {
+    return t("sheet.characteristics.summary.sets", { source: sourceName(override.source), value: override.value });
 }
 
 /** The rolls a roll bonus of a mode counts in, as "only Ranged, Psy". */
@@ -67,9 +58,10 @@ export function characteristicSummary(state: SheetSignals, key: string): string[
     const char = state.characteristics?.[key];
     if (!char) return [];
     const tests = testLines(state, key, false);
+    const override = characteristicOverride(entriesOn(state, "char_override", key), "overrideValue");
     return [
         `${key} ${char.calculatedValue.value}`,
-        override(entriesOn(state, "char_override", key), "overrideValue") ?? t("sheet.characteristics.summary.permanent", { value: num(char.value) }),
+        override ? overrideLine(override) : t("sheet.characteristics.summary.permanent", { value: num(char.value) }),
         ...addedLines(entriesOn(state, "char_bonus", key), "bonus"),
         ...characteristicCaps(state, key).map(cap => `${t("sheet.characteristics.summary.atMost", { source: sourceName(cap.ref), total: cap.total })}${cap.raises.length
             ? ` (${[cap.base, ...cap.raises.map(r => `${signed(r.value)} ${r.source}`)].join(" ")})`
@@ -83,11 +75,14 @@ export function unnaturalSummary(state: SheetSignals, key: string): string[] {
     const char = state.characteristics?.[key];
     if (!char) return [];
     const successes = num(char.bonusSuccesses);
+    const { total, override, base, bonuses } = unnaturalRating(state, key);
     return [
-        t("sheet.characteristics.summary.unnatural", { key, value: char.calculatedUnnatural.value })
+        t("sheet.characteristics.summary.unnatural", { key, value: total })
             + (successes ? `: ${t("sheet.characteristics.summary.successes", { count: successes, signed: signed(successes) })}` : ""),
-        override(entriesOn(state, "char_override", key), "overrideUnnatural") ?? t("sheet.characteristics.summary.permanent", { value: num(char.unnatural) }),
-        ...addedLines(entriesOn(state, "char_bonus", key), "unnaturalBonus"),
+        override ? overrideLine(override) : base?.source
+            ? `${sourceName(base.source)} (${base.value})`
+            : t("sheet.characteristics.summary.permanent", { value: base?.value ?? 0 }),
+        ...bonuses.flatMap(({ source, value }) => source && value ? [`${sourceName(source)} ${signed(value)}`] : []),
     ];
 }
 
