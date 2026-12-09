@@ -8,7 +8,8 @@ function ratingTerms(raw: string | null | undefined) {
     const rating = terms.find(term => !term.startsWith("+"));
     const bonus = terms.find(term => term.startsWith("+"))?.slice(1);
     if (terms.length !== Number(rating !== undefined) + Number(bonus !== undefined)) return null;
-    if ([rating, bonus].some(term => term !== undefined && (!term || /^[+-]/.test(term) || !isStackExpr(term)))) return null;
+    // The shared stack grammar matches a bare decimal point as a coefficient, which resolves to NaN.
+    if ([rating, bonus].some(term => term !== undefined && (!term || /^(?:[+-]|\.x)/i.test(term) || !isStackExpr(term)))) return null;
     return { rating, bonus };
 }
 

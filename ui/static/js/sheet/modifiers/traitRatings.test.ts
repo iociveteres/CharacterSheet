@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseTraitRating, resolveTraitRatings } from "./traitRatings";
+import { isTraitRating, parseTraitRating, resolveTraitRatings } from "./traitRatings";
 
 describe("trait ratings", () => {
     const resolve = (...values: string[]) => resolveTraitRatings(values.flatMap(value =>
@@ -14,9 +14,28 @@ describe("trait ratings", () => {
         expect(resolve("+1/2").total).toBe(2);
     });
 
-    it("rejects malformed or non-finite terms without using their numeric prefixes", () => {
-        for (const raw of ["", "4/", "4/2", "+4/+2", "4/+2/+1", "+-4", "1d10", ".X", "+2X-8"]) {
+    it.each(["", "4/", "4/2", "+4/+2", "4/+2/+1", "+-4", "1d10", ".X", "+.X", " . x ", "2/+.X"])(
+        "rejects malformed rating %j in validation and calculation", raw => {
+            expect(isTraitRating(raw)).toBe(false);
             expect(parseTraitRating(raw, 3, raw)).toBeNull();
-        }
+        },
+    );
+
+    it.each([
+        ["X", 3, undefined],
+        ["+0.5X▲", undefined, 2],
+        ["2/+1", 2, 1],
+        [".5X", 1, undefined],
+        ["1.X", 3, undefined],
+    ])("accepts rating %j in validation and calculation", (raw, rating, bonus) => {
+        expect(isTraitRating(raw)).toBe(true);
+        expect(parseTraitRating(raw, 3, raw)).toEqual({ source: raw, rating, bonus });
+    });
+
+    it("checks the calculated value at the actual stack count", () => {
+        const raw = "+2X-8";
+        expect(isTraitRating(raw)).toBe(true);
+        expect(parseTraitRating(raw, 3, raw)).toBeNull();
+        expect(parseTraitRating(raw, 5, raw)?.bonus).toBe(2);
     });
 });

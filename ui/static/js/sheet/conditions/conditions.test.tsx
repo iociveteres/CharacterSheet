@@ -299,6 +299,16 @@ describe("Conditions", () => {
         act(() => updateSignalAtPath(testState(), `${ratingPath}.unnaturalBonus`, "8/2"));
         expect(field("r1", "unnaturalBonus")!.getAttribute("aria-invalid")).toBe("true");
         expect(ws()).toBe(1);
+
+        act(() => updateSignalAtPath(testState(), `${ratingPath}.unnaturalBonus`, ".X"));
+        expect(field("r1", "unnaturalBonus")!.getAttribute("aria-invalid")).toBe("true");
+        expect(field("r1", "unnaturalBonus")!.classList.contains("invalid")).toBe(true);
+        expect(ws()).toBe(1);
+
+        act(() => updateSignalAtPath(testState(), `${ratingPath}.unnaturalBonus`, ""));
+        expect(field("r1", "unnaturalBonus")!.hasAttribute("aria-invalid")).toBe(false);
+        expect(field("r1", "unnaturalBonus")!.classList.contains("invalid")).toBe(false);
+        expect(ws()).toBe(1);
     });
 
     it("adds Daemonic sources and applies only the better of Natural Armour and Machine", () => {
@@ -314,13 +324,13 @@ describe("Conditions", () => {
                 init: { enabled: true, entries: { items: { e: { type: "armour_trait_rating", apType: "daemonic", apValue: "+3" } } } },
             });
             applyRemote({
-                type: "createItem", path, itemId: "warp",
+                type: "createItem", path, itemId: "warp", itemPos: pos(0, 0),
                 init: {
                     enabled: true, stacks: 3,
                     entries: { items: {
-                        e: { type: "armour_trait_rating", apType: "daemonic", apValue: "+2" },
+                        d: { type: "armour_trait_rating", apType: "daemonic", apValue: "+2" },
                         m: { type: "armour_trait_rating", apType: "machine", apValue: "+X" },
-                    } },
+                    }, layouts: { d: pos(0, 0), m: pos(0, 1) } },
                 },
             });
         });
@@ -329,6 +339,19 @@ describe("Conditions", () => {
         expect(armour.misc.value.map(({ apType, ap }) => [apType, ap])).toEqual([
             ["daemonic", 3], ["daemonic", 2], ["machine", 2], ["machine", 3],
         ]);
+
+        rendered = renderBlock(<Conditions />);
+        const ratingPath = `${path}.warp.entries.items.d.apValue`;
+        act(() => updateSignalAtPath(state, ratingPath, "+.X"));
+        expect(field("d", "apValue")!.getAttribute("aria-invalid")).toBe("true");
+        expect(field("d", "apValue")!.classList.contains("invalid")).toBe(true);
+        expect(body.toughnessSuper.value - armour.toughnessBase.value).toBe(3);
+
+        act(() => updateSignalAtPath(state, ratingPath, "+0.5X▲"));
+        expect(field("d", "apValue")!.hasAttribute("aria-invalid")).toBe(false);
+        expect(field("d", "apValue")!.classList.contains("invalid")).toBe(false);
+        expect(body.toughnessSuper.value - armour.toughnessBase.value).toBe(5);
+
         act(() => updateSignalAtPath(state, `${path}.warp.enabled`, false));
         expect(body.toughnessSuper.value - armour.toughnessBase.value).toBe(3);
         expect(body.total.value - body.toughnessSuper.value).toBe(7);
