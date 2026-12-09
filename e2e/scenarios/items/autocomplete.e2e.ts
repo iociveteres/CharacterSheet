@@ -132,4 +132,52 @@ describe.skipIf(!config.gamedata)("autocomplete", () => {
             await check(a, "after a reload");
         });
     }
+
+    it("counts a mutation's entries, syncs edits and replaces its entries on another pick", async () => {
+        const { a, b } = t;
+        const checkPerception = async (value: string) => {
+            for (const p of [a, b]) {
+                await p.openNavTab("player");
+                await p.expectValue("characteristics.P.calculatedValue", value);
+            }
+        };
+        await a.openNavTab("player");
+        await a.write("characteristics.P.value", "40");
+        await checkPerception("40");
+
+        const mutations = grid("mutations");
+        const item = await addItem(a, await showGrid(a, mutations));
+        const pick = async (query: string) => {
+            await showGrid(a, mutations);
+            await a.clearRecords();
+            await a.click(`${item}.name`);
+            await a.page.keyboard.press("Control+a");
+            await a.page.keyboard.type(query);
+            await eventually(() => a.count({ sel: ".autocomplete-dropdown" }), n => expect(n).toBe(1));
+            await a.click({ sel: ".autocomplete-dropdown .autocomplete-option", nth: 0 });
+            return (await a.waitReceived(m => m.type === "autocompleteApplied" && m.path === item, "mutation applied")).changes;
+        };
+
+        const withEffect = await pick("Глаза-Стебельки");
+        const [entryId] = byLayout(withEffect.entries);
+        const entriesPath = `${item}.entries.items`;
+        const entry = `${entriesPath}.${entryId}`;
+        await checkPerception("50");
+        await showGrid(a, mutations);
+        await a.write(`${entry}.bonus`, "15");
+        await checkPerception("55");
+        await a.reload();
+        await checkPerception("55");
+
+        const withoutEffect = await pick("Крылья Мухи");
+        expect(withoutEffect.entries).toEqual({ items: {}, layouts: {} });
+        await checkPerception("40");
+
+        await showGrid(a, mutations);
+        await a.click({ sel: `[data-id="${item.split(".").at(-1)}"] .add-first-condition` });
+        const [manualId] = (await a.layout(entriesPath)).flat();
+        await a.write(`${entriesPath}.${manualId}.name`, "P");
+        await a.write(`${entriesPath}.${manualId}.bonus`, "5X");
+        await checkPerception("45");
+    });
 });

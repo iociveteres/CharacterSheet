@@ -262,7 +262,9 @@ func stressSheet(name string, kind models.SheetKind, n int) models.CharacterShee
 				return models.ExperienceItem{Name: fmt.Sprintf("Advance %02d", i+1), ExperienceCost: 250, Type: "talent", Level: 1}
 			}),
 		},
-		Mutations:       models.Mutations{List: namedDescriptions("mutation", "Mutation", 4*n)},
+		Mutations: models.Mutations{List: stressGrid("mutation", 4*n, func(i int) models.Mutation {
+			return models.Mutation{Name: fmt.Sprintf("Mutation %02d", i+1), Description: stressText(1 + i%3)}
+		})},
 		MentalDisorders: models.MentalDisorders{InsanityPoints: 20, List: namedDescriptions("disorder", "Disorder", 4*n)},
 		Diseases:        models.Diseases{List: namedDescriptions("disease", "Disease", 2*n)},
 		Psykana:         stressPsykana(n, k, pf),

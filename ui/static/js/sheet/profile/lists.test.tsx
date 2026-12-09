@@ -3,9 +3,11 @@ import { act } from "preact/test-utils";
 import type { Signal } from "@preact/signals-core";
 import { applyRemote, getDataPath, loadSheet, loadState, pickSuggestion, recordingActions, recordingAutocomplete, renderBlock, rollOf, teardownSheet, testState, type Rendered } from "../components/testUtils";
 import { attachComputeds } from "../kinds/computed";
+import { pathfinderCrusade } from "../kinds/pathfinder_crusade";
 import { resolvePath, updateSignalAtPath } from "../core/sync";
 import { CustomSkills } from "../characteristics/CustomSkills";
 import { MentalDisorders, Notes, Talents } from "./NamedDescriptions";
+import { Mutations } from "./Mutations";
 import { PowerShields } from "../gear/PowerShields";
 import { ResourceTrackers } from "../combat/ResourceTrackers";
 import { advancesAfterClick } from "../characteristics/skillParts";
@@ -105,6 +107,54 @@ describe("name and description lists", () => {
         expect(insanity.value).toBe("12");
         expect(getDataPath(insanity)).toBe("mentalDisorders.insanityPoints");
         expect(getDataPath(field("d1", "name"))).toBe("mentalDisorders.list.items.d1.name");
+    });
+});
+
+describe("Mutations", () => {
+    it("edits and counts mutation entries directly, as for gear", () => {
+        loadSheet({ characteristics: { P: { value: "40" } }, mutations: { list: {
+            items: { m: { name: "Stalk Eyes" } }, layouts: { m: pos(0, 0) },
+        } } });
+        const actions = recordingActions();
+        rendered = renderBlock(<Mutations />, { actions });
+        const path = "mutations.list.items.m";
+        const entries = `${path}.entries.items`;
+        const perception = () => value("characteristics.P.calculatedValue");
+        expect(item("m").classList.contains("collapsed")).toBe(true);
+        expect(perception()).toBe(40);
+
+        act(() => applyRemote({
+            type: "autocompleteApplied", path,
+            changes: { entries: {
+                items: { stalk: { type: "char_bonus", name: "P", bonus: "10" } }, layouts: { stalk: pos(0, 0) },
+            } },
+        }));
+        expect(item("m").classList.contains("collapsed")).toBe(false);
+        expect($<HTMLElement>(".gear-condition-fields")).toBeTruthy();
+        expect(getDataPath(field("stalk", "bonus"))).toBe(`${entries}.stalk.bonus`);
+        expect(perception()).toBe(50);
+
+        act(() => applyRemote({
+            type: "autocompleteApplied", path, changes: { entries: { items: {}, layouts: {} } },
+        }));
+        expect(perception()).toBe(40);
+        act(() => $<HTMLButtonElement>(".add-first-condition").click());
+        const { itemId } = actions.sent.at(-1) as { itemId: string };
+        act(() => {
+            updateSignalAtPath(testState(), `${entries}.${itemId}.name`, "P");
+            updateSignalAtPath(testState(), `${entries}.${itemId}.bonus`, "5X");
+        });
+        expect(perception()).toBe(45);
+    });
+
+    it("renders a name and description in Pathfinder Crusade", () => {
+        loadSheet({ mutations: { list: { items: { m: { name: "Mark", description: "Description" } } } } }, pathfinderCrusade);
+        rendered = renderBlock(<Mutations />);
+
+        expect(field("m", "name").value).toBe("Mark");
+        expect(field("m", "name").closest(".autocomplete-anchor")).toBeNull();
+        expect(field<HTMLTextAreaElement>("m", "description").value).toBe("Description");
+        expect($(".gear-condition-fields, .add-first-condition")).toBeNull();
     });
 });
 

@@ -1,5 +1,4 @@
-// Lists of a name and a description: notes, traits, talents, mutations,
-// mental disorders and diseases.
+// Lists of a name and a description: notes, traits, talents, mental disorders and diseases.
 import { ToggleField, useCollapsible } from "../components/Collapsible";
 import { joinPath, usePath, useSheet } from "../components/context";
 import { NumberField, TextArea, TextField, hasText } from "../components/fields";
@@ -62,12 +61,6 @@ export const Traits = () => (
 export const Talents = () => (
     <NamedDescriptionList dataId="talents.list.items" id="talents" collection="talents" />
 );
-
-export function Mutations() {
-    const { kindName } = useSheet();
-    return <NamedDescriptionList dataId="mutations.list.items" id="mutations"
-        collection={kindName === "black_crusade" ? "mutations" : undefined} />;
-}
 
 export function Diseases() {
     const { kindName } = useSheet();

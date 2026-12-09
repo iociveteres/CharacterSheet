@@ -69,10 +69,15 @@ const customSkill = (stats: StatSet) => group({
     difficulty: computed(),
 });
 
-/** Notes, traits, talents, mutations, mental disorders and diseases. */
+/** Notes, traits, talents, mental disorders and diseases. */
 export const namedDescription = group({
     name: text(),
     description: textarea(),
+});
+
+const mutation = group({
+    ...namedDescription.fields,
+    entries: conditionEntries,
 });
 
 /**
@@ -576,7 +581,7 @@ export const sheetSchemaOf = (stats: StatSet) => withStats(group({
         experienceLog: grid(experienceItemOf(stats), 3),
     }),
 
-    mutations: list(namedDescription, 1),
+    mutations: list(mutation, 1),
     mentalDisorders: group({
         insanityPoints: number(),
         list: grid(namedDescription, 1),

@@ -125,7 +125,11 @@ func TestMutationAutocomplete(t *testing.T) {
 		"assets/mutations.json": {Data: []byte(`[
 			{"name":"Wings (Fly)","name_ru":"Крылья (Мухи)","aliases":["Fly Wings","Крылья Мухи"],"description":"Flyer (A.b)"},
 			{"name":"Infernal Squire (Nurgle)","name_ru":"Инфернальный Оруженосец (Нургл)","description":"Plaguebearer"},
-			{"name":"Infernal Squire (Khorne)","name_ru":"Инфернальный Оруженосец (Кхорн)","description":"Bloodletter"}
+			{"name":"Infernal Squire (Khorne)","name_ru":"Инфернальный Оруженосец (Кхорн)","description":"Bloodletter"},
+			{"name":"Face of Tzeentch","name_ru":"Лик Тзинча","description":"Deceive and Scrutiny","conditions":[
+				{"type":"SkillBonus","name":"Deceive","value":10},
+				{"type":"SkillBonus","name":"Scrutiny","value":10}
+			]}
 		]`)},
 	})
 	bc := catalogs[models.KindBlackCrusade]
@@ -139,8 +143,26 @@ func TestMutationAutocomplete(t *testing.T) {
 	if got, err := searchCollection(pf, "mutations", "wings"); err != nil || string(got) != "[]" {
 		t.Errorf("Pathfinder search = %s, %v; want []", got, err)
 	}
-	if got, ok := getClientJSON(bc, "mutations", "Infernal Squire (Khorne)"); !ok || string(got) != `{"name":"Infernal Squire (Khorne)","description":"Bloodletter"}` {
+	if got, ok := getClientJSON(bc, "mutations", "Infernal Squire (Khorne)"); !ok || string(got) != `{"description":"Bloodletter","entries":{"items":{},"layouts":{}},"name":"Infernal Squire (Khorne)"}` {
 		t.Errorf("apply to the sheet = %s, %v", got, ok)
+	}
+	if got, err := searchCollection(bc, "mutations", "Лик Тзинча"); err != nil || string(got) != `[{"name":"Face of Tzeentch","name_ru":"Лик Тзинча"}]` {
+		t.Errorf("search with conditions = %s, %v", got, err)
+	}
+	got, ok := getClientJSON(bc, "mutations", "Face of Tzeentch")
+	var gift models.Mutation
+	if !ok || json.Unmarshal(got, &gift) != nil || len(gift.ConditionEntries.Items) != 2 {
+		t.Fatalf("apply with conditions = %s, %v", got, ok)
+	}
+	for id, entry := range gift.ConditionEntries.Items {
+		pos, laidOut := gift.ConditionEntries.Layouts[id]
+		if !laidOut || pos.ColIndex != 0 || pos.RowIndex < 0 || pos.RowIndex > 1 {
+			t.Fatalf("entry at %v: %+v", pos, entry)
+		}
+		want := []string{"Deceive", "Scrutiny"}[pos.RowIndex]
+		if entry.Type != "skill_bonus" || entry.Name != want || entry.SkillBonus != "10" {
+			t.Errorf("entry at %v = %+v, want %s +10", pos, entry, want)
+		}
 	}
 }
 

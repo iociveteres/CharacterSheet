@@ -1,4 +1,4 @@
-// The entries of conditions, gear, implants and the stance, by entry type.
+// The entries of conditions, gear, implants, mutations and the stance, by entry type.
 // kinds/computed.ts builds each sheet's index from all their sources; the rules
 // read it here without importing those sources.
 import { computed, type ReadonlySignal, type Signal } from "@preact/signals-core";
@@ -7,7 +7,7 @@ import type { SheetSignals } from "../schema/sheet";
 import type { GearItem } from "../schema/sheet";
 import type { Part } from "../rollLabel";
 
-/** An entry of a condition, gear item or implant. */
+/** An entry of a condition, gear item, implant or mutation. */
 export type Entry = SheetSignals["conditions"]["list"]["items"][string]["entries"]["items"][string];
 type EntryField = Exclude<keyof Entry, "type" | "domains">;
 

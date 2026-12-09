@@ -1,5 +1,5 @@
 // The computeds a kind attaches to its state: the index of entries, which
-// reads conditions, gear, implants and the stance, and those of each topic.
+// reads conditions, gear, implants, mutations and the stance, and those of each topic.
 import { computed } from "@preact/signals-core";
 import { attachCharacteristicComputeds } from "../characteristics/characteristicComputeds";
 import { attachCombatComputeds } from "../combat/combatComputeds";
@@ -10,6 +10,8 @@ import { setEntryIndex, type Entry, type EntryRef } from "../modifiers/entries";
 import { attachProfileComputeds } from "../profile/profileComputeds";
 import { stanceEntries } from "../weapons/stanceRules";
 import type { SheetSignals } from "../schema/sheet";
+import { statsOf } from "../core/state";
+import { BLACK_CRUSADE_STATS } from "../schema/constants";
 
 /**
  * Single-pass index over all entry sources, by entry type. Built once as a
@@ -28,10 +30,18 @@ function buildEntryIndex(state: SheetSignals): Map<string, EntryRef[]> {
     };
     const add = (entry: Entry, stacks: number, source: EntryRef['source']) => push({ entry, stacks, source });
 
-    for (const cond of Object.values(state.conditions?.list?.items ?? {})) {
-        if (!cond.enabled?.value) continue;
+    const addCondition = (cond: SheetSignals["conditions"]["list"]["items"][string], source: EntryRef["source"]) => {
+        if (!cond.enabled?.value) return;
         const stacks = parseInt(String(cond.stacks?.value), 10) || 1;
-        for (const entry of Object.values(cond.entries?.items ?? {})) add(entry, stacks, cond);
+        for (const entry of Object.values(cond.entries?.items ?? {})) add(entry, stacks, source);
+    };
+
+    for (const cond of Object.values(state.conditions?.list?.items ?? {})) addCondition(cond, cond);
+
+    if (statsOf(state) === BLACK_CRUSADE_STATS) {
+        for (const mutation of Object.values(state.mutations.list.items)) {
+            for (const entry of Object.values(mutation.entries.items)) add(entry, 1, mutation);
+        }
     }
 
     for (const item of Object.values(state.gear?.list?.items ?? {})) {

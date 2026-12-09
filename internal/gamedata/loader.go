@@ -28,7 +28,7 @@ type Catalog struct {
 	Diseases        *NamedDescriptionIndex
 	Melee           *MeleeIndex
 	MentalDisorders *NamedDescriptionIndex
-	Mutations       *NamedDescriptionIndex
+	Mutations       *MutationIndex
 	PsychicPowers   *PsychicPowerIndex
 	Ranged          *RangedIndex
 	WeaponMods      *WeaponModIndex
@@ -130,6 +130,7 @@ func loadCatalog(fsys fs.FS, dir string) *Catalog {
 	}
 
 	c.Warnings = append(c.Warnings, conditionWarnings(assetName(dir, "conditions.json"), c.Conditions)...)
+	c.Warnings = append(c.Warnings, conditionWarnings(assetName(dir, "mutations.json"), c.Mutations)...)
 	c.Warnings = append(c.Warnings, conditionWarnings(assetName(dir, "gear.json"), c.Gear)...)
 	c.Warnings = append(c.Warnings, conditionWarnings(assetName(dir, "armour_mods.json"), c.ArmourMods)...)
 	c.Warnings = append(c.Warnings, conditionWarnings(assetName(dir, "weapon_mods.json"), c.WeaponMods)...)
