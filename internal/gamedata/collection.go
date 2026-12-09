@@ -13,7 +13,7 @@ type indexable interface {
 	initRaw(json.RawMessage)
 	ClientJSON() json.RawMessage
 	getLowerName() string
-	matchName(string) (prefix, contains bool)
+	matchName(string) nameMatch
 }
 
 // CollectionEntry is the base entry type for simple name-searchable collections.
@@ -39,18 +39,46 @@ func (e *CollectionEntry) ClientJSON() json.RawMessage { return e.raw }
 func (e *CollectionEntry) getLowerName() string        { return e.nameLower }
 func (e *CollectionEntry) entryName() string           { return e.Name }
 
-func (e *CollectionEntry) matchName(query string) (prefix, contains bool) {
-	prefix = strings.HasPrefix(e.nameLower, query) || strings.HasPrefix(e.nameRuLower, query)
-	contains = strings.Contains(e.nameLower, query) || strings.Contains(e.nameRuLower, query)
-	if !prefix {
-		for _, alias := range e.aliasesLower {
-			if strings.HasPrefix(alias, query) {
-				return true, true
-			}
-			contains = contains || strings.Contains(alias, query)
+type nameMatch uint8
+
+const (
+	exactNameMatch nameMatch = iota
+	exactTranslationMatch
+	exactAliasMatch
+	prefixNameMatch
+	substringNameMatch
+	noNameMatch
+)
+
+func (e *CollectionEntry) matchName(query string) nameMatch {
+	switch query {
+	case e.nameLower:
+		return exactNameMatch
+	case e.nameRuLower:
+		return exactTranslationMatch
+	}
+
+	match := min(partialNameMatch(e.nameLower, query), partialNameMatch(e.nameRuLower, query))
+	for _, alias := range e.aliasesLower {
+		if alias == query {
+			return exactAliasMatch
+		}
+		if match != prefixNameMatch {
+			match = min(match, partialNameMatch(alias, query))
 		}
 	}
-	return prefix, contains
+	return match
+}
+
+func partialNameMatch(name, query string) nameMatch {
+	switch {
+	case strings.HasPrefix(name, query):
+		return prefixNameMatch
+	case strings.Contains(name, query):
+		return substringNameMatch
+	default:
+		return noNameMatch
+	}
 }
 
 // Index is a generic name-searchable collection.
@@ -117,8 +145,9 @@ func (idx *Index[T, PT]) All() []T {
 	return idx.data
 }
 
-// Search returns up to limit entries whose name, translation or alias contains query
-// (case-insensitive). Prefix matches are returned before substring matches.
+// Search returns up to limit case-insensitive matches. Exact names, translations
+// and aliases rank above prefix and substring matches, in that order.
+// Ties follow the order of the asset file.
 func (idx *Index[T, PT]) Search(query string, limit int) []T {
 	if idx == nil {
 		return nil
@@ -131,24 +160,22 @@ func (idx *Index[T, PT]) Search(query string, limit int) []T {
 		return nil
 	}
 
-	var prefix, substr []T
+	var matches [noNameMatch][]T
 	for i := range idx.data {
-		isPrefix, isSub := PT(&idx.data[i]).matchName(q)
-		if isPrefix {
-			prefix = append(prefix, idx.data[i])
-		} else if isSub {
-			substr = append(substr, idx.data[i])
-		}
-		if len(prefix)+len(substr) >= limit*2 {
-			break
+		rank := PT(&idx.data[i]).matchName(q)
+		if rank != noNameMatch && len(matches[rank]) < limit {
+			matches[rank] = append(matches[rank], idx.data[i])
 		}
 	}
 
-	combined := append(prefix, substr...)
-	if len(combined) > limit {
-		combined = combined[:limit]
+	var results []T
+	for _, group := range matches {
+		results = append(results, group[:min(len(group), limit-len(results))]...)
+		if len(results) == limit {
+			break
+		}
 	}
-	return combined
+	return results
 }
 
 // Type aliases for cleaner usage at call sites.

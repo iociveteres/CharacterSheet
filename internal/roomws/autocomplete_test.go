@@ -2,6 +2,7 @@ package roomws
 
 import (
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"testing"
 	"testing/fstest"
@@ -162,6 +163,35 @@ func TestMutationAutocomplete(t *testing.T) {
 		want := []string{"Deceive", "Scrutiny"}[pos.RowIndex]
 		if entry.Type != "skill_bonus" || entry.Name != want || entry.SkillBonus != "10" {
 			t.Errorf("entry at %v = %+v, want %s +10", pos, entry, want)
+		}
+	}
+}
+
+func TestMutationAutocompleteRanksExactAliasBeforePrefixes(t *testing.T) {
+	var entries []json.RawMessage
+	for i := 1; i <= 20; i++ {
+		entries = append(entries, json.RawMessage(fmt.Sprintf(`{"name":"Blood Substitution %d"}`, i)))
+	}
+	entries = append(entries, json.RawMessage(`{"name":"Vampiric Addiction (Blood)","aliases":["Blood"]}`))
+	data, err := json.Marshal(entries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalogs := gamedata.LoadFS(fstest.MapFS{"assets/mutations.json": {Data: data}})
+	got, err := searchCollection(catalogs[models.KindBlackCrusade], "mutations", "Blood")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var results []gamedata.CollectionEntry
+	if err := json.Unmarshal(got, &results); err != nil {
+		t.Fatal(err)
+	}
+	if len(results) != 10 || results[0].Name != "Vampiric Addiction (Blood)" {
+		t.Fatalf("want 10 results starting with Vampiric Addiction (Blood), got %s", got)
+	}
+	for i, entry := range results[1:] {
+		if want := fmt.Sprintf("Blood Substitution %d", i+1); entry.Name != want {
+			t.Errorf("result %d = %q, want %q", i+2, entry.Name, want)
 		}
 	}
 }
