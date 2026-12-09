@@ -26,7 +26,7 @@ export function ConditionItem({ itemId }: { itemId: string }) {
     return (
         <Scope dataId={itemId} class={collapsed ? "condition-item collapsed" : "condition-item"} elRef={elRef}>
             <div class="split-header">
-                <Checkbox field="enabled" class="custom" />
+                <Checkbox field="enabled" class="custom" aria-label={t("sheet.conditions.applyEffect")} />
                 <ToggleField onToggle={toggle}>
                     <AutocompleteField field="name" class="long textlike" itemPath={path} collection={COLLECTION} renderOption={nameOption} />
                 </ToggleField>

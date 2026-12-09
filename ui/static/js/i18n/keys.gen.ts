@@ -374,6 +374,7 @@ export interface I18nParams {
     "sheet.combat.temporary": {};
     "sheet.combat.threshold": {};
     "sheet.components.rulebook": {};
+    "sheet.conditions.applyEffect": {};
     "sheet.conditions.closeStats": {};
     "sheet.conditions.openStats": {};
     "sheet.conditions.stacksTitle": {};
