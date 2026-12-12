@@ -683,7 +683,8 @@ label {
         position: relative;
     }
 
-    input.entry-name.invalid {
+    input.entry-name.invalid,
+    input.trait-rating.invalid {
         outline: 1px solid var(--accent-attention);
     }
 
@@ -726,6 +727,16 @@ label {
         text-align: center;
         font-size: 12px;
         padding: 2px 2px;
+    }
+
+    .field-stack input.trait-rating {
+        width: 5.5em;
+    }
+
+    .rating-error {
+        flex-basis: 100%;
+        color: var(--accent-attention);
+        font-size: 11px;
     }
 
     .drag-handle {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -131,6 +132,23 @@ func TestCreateItemStoresPosition(t *testing.T) {
 		}
 
 		assertPosition(t, jsonAt(t, pool, id, "conditions", "list", "items", "cond-0", "entries", "layouts", "entry-1"), Position{RowIndex: 2})
+	})
+
+	t.Run("first entry of an existing mutation", func(t *testing.T) {
+		id := insertSheet(t, pool, `{"mutations":{"list":{"items":{"m-1":{"name":"Stalk Eyes","description":"Mutation description"}}}}}`)
+		mutationPath := []string{"mutations", "list", "items", "m-1"}
+		entriesPath := slices.Concat(mutationPath, []string{"entries", "items"})
+		if _, err := m.CreateItem(ctx, 1, id, entriesPath, "entry-1", json.RawMessage(`{"colIndex":0,"rowIndex":0}`), json.RawMessage(`{}`)); err != nil {
+			t.Fatal(err)
+		}
+
+		if got := jsonAt(t, pool, id, slices.Concat(entriesPath, []string{"entry-1"})...); got != "{}" {
+			t.Errorf("entry content = %s, want {}", got)
+		}
+		assertPosition(t, jsonAt(t, pool, id, slices.Concat(mutationPath, []string{"entries", "layouts", "entry-1"})...), Position{})
+		if got := jsonAt(t, pool, id, slices.Concat(mutationPath, []string{"description"})...); got != `"Mutation description"` {
+			t.Errorf("mutation description = %s", got)
+		}
 	})
 
 	t.Run("denied", func(t *testing.T) {

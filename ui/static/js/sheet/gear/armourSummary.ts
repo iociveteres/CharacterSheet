@@ -15,18 +15,18 @@ function sourceLine(s: ApSource): string {
     return `${s.name === null ? type : `${s.name} (${type})`} ${signed(s.ap)}`;
 }
 
-/** The toughness bonus and the daemonic AP, which the small mark of a part shows. */
+/** The toughness bonus including Daemonic, which the small mark of a part shows. */
 export function toughnessSummary(state: SheetSignals, armour: ArmourComputeds): string[] {
     const toughness = num(state.characteristics?.T?.calculatedValue);
     const unnatural = num(state.characteristics?.T?.calculatedUnnatural);
-    const daemonic = armour.misc.value.filter(s => s.apType === "daemonic");
-    const mark = armour.toughnessBase.value + daemonic.reduce((sum, s) => sum + s.ap, 0);
+    const daemonic = armour.daemonic.value;
+    const mark = armour.toughnessBase.value + daemonic.ap;
     return [
-        daemonic.length ? t("sheet.gear.armour.toughnessDaemonic", { value: mark }) : t("sheet.gear.armour.toughnessBonus", { value: mark }),
+        daemonic.sources.length ? t("sheet.gear.armour.toughnessDaemonic", { value: mark }) : t("sheet.gear.armour.toughnessBonus", { value: mark }),
         // As calculateCharacteristicBase counts it.
         `T ${toughness}: ${signed(Math.floor(Math.min(toughness, 100) / 10))}`,
         ...(unnatural ? [t("sheet.gear.armour.unnaturalT", { value: signed(unnatural) })] : []),
-        ...daemonic.map(sourceLine),
+        ...daemonic.sources.map(sourceLine),
     ];
 }
 

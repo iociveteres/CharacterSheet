@@ -1,5 +1,5 @@
 // The computeds a kind attaches to its state: the index of entries, which
-// reads conditions, gear, implants and the stance, and those of each topic.
+// reads conditions, gear, implants, mutations and the stance, and those of each topic.
 import { computed } from "@preact/signals-core";
 import { attachCharacteristicComputeds } from "../characteristics/characteristicComputeds";
 import { attachCombatComputeds } from "../combat/combatComputeds";
@@ -7,6 +7,7 @@ import { attachGearComputeds } from "../gear/gearComputeds";
 import { gearItemEntries } from "../gear/gearItem";
 import { attachMagicComputeds } from "../magic/psychic";
 import { setEntryIndex, type Entry, type EntryRef } from "../modifiers/entries";
+import { stackCount } from "../modifiers/entryValues";
 import { attachProfileComputeds } from "../profile/profileComputeds";
 import { stanceEntries } from "../weapons/stanceRules";
 import type { SheetSignals } from "../schema/sheet";
@@ -16,7 +17,7 @@ import type { SheetSignals } from "../schema/sheet";
  * shared computed so all consumers (11 characteristics, skills, initiative,
  * etc.) share one iteration instead of each doing their own.
  */
-function buildEntryIndex(state: SheetSignals): Map<string, EntryRef[]> {
+function buildEntryIndex(state: SheetSignals, mutationEntries: boolean): Map<string, EntryRef[]> {
     const index = new Map<string, EntryRef[]>();
 
     const push = (ref: EntryRef) => {
@@ -30,8 +31,14 @@ function buildEntryIndex(state: SheetSignals): Map<string, EntryRef[]> {
 
     for (const cond of Object.values(state.conditions?.list?.items ?? {})) {
         if (!cond.enabled?.value) continue;
-        const stacks = parseInt(String(cond.stacks?.value), 10) || 1;
+        const stacks = stackCount(cond.stacks?.value);
         for (const entry of Object.values(cond.entries?.items ?? {})) add(entry, stacks, cond);
+    }
+
+    if (mutationEntries) {
+        for (const mutation of Object.values(state.mutations.list.items)) {
+            for (const entry of Object.values(mutation.entries.items)) add(entry, 1, mutation);
+        }
     }
 
     for (const item of Object.values(state.gear?.list?.items ?? {})) {
@@ -48,8 +55,8 @@ function buildEntryIndex(state: SheetSignals): Map<string, EntryRef[]> {
     return index;
 }
 
-export function attachComputeds(state: SheetSignals): void {
-    setEntryIndex(state, computed(() => buildEntryIndex(state)));
+export function attachComputeds(state: SheetSignals, { mutationEntries = false } = {}): void {
+    setEntryIndex(state, computed(() => buildEntryIndex(state, mutationEntries)));
     attachCharacteristicComputeds(state);
     attachCombatComputeds(state);
     attachGearComputeds(state);

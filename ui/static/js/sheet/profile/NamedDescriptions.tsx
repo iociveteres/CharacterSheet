@@ -1,5 +1,4 @@
-// Lists of a name and a description: notes, traits, talents, mutations,
-// mental disorders and diseases.
+// Lists of a name and a description: notes, traits, talents, mental disorders and diseases.
 import { ToggleField, useCollapsible } from "../components/Collapsible";
 import { joinPath, usePath, useSheet } from "../components/context";
 import { NumberField, TextArea, TextField, hasText } from "../components/fields";
@@ -63,11 +62,13 @@ export const Talents = () => (
     <NamedDescriptionList dataId="talents.list.items" id="talents" collection="talents" />
 );
 
-export const Mutations = () => <NamedDescriptionList dataId="mutations.list.items" id="mutations" />;
-
-export const Diseases = () => <NamedDescriptionList dataId="diseases.list.items" id="diseases" />;
+export function Diseases() {
+    const { kindName } = useSheet();
+    return <NamedDescriptionList dataId="diseases.list.items" id="diseases" collection={kindName === "black_crusade" ? "diseases" : undefined} />;
+}
 
 export function MentalDisorders() {
+    const { kindName } = useSheet();
     return (
         <>
             <Scope dataId="mentalDisorders" class="layout-column centered-bar item-like-height">
@@ -78,7 +79,8 @@ export function MentalDisorders() {
                     </label>
                 </div>
             </Scope>
-            <NamedDescriptionList dataId="mentalDisorders.list.items" id="mental-disorders" />
+            <NamedDescriptionList dataId="mentalDisorders.list.items" id="mental-disorders"
+                collection={kindName === "black_crusade" ? "mentalDisorders" : undefined} />
         </>
     );
 }

@@ -45,14 +45,15 @@ func (app *Server) serveClient(hub *Hub, userID int, w http.ResponseWriter, r *h
 	}
 
 	client := &Client{
-		hub:      hub,
-		conn:     conn,
-		send:     make(chan []byte, 256),
-		infoLog:  app.InfoLog,
-		errorLog: app.ErrorLog,
-		userID:   userID,
-		timeZone: util.GetTimeLocation(r),
-		lang:     i18n.FromContext(r.Context()),
+		hub:        hub,
+		registered: make(chan struct{}),
+		conn:       conn,
+		send:       make(chan []byte, 256),
+		infoLog:    app.InfoLog,
+		errorLog:   app.ErrorLog,
+		userID:     userID,
+		timeZone:   util.GetTimeLocation(r),
+		lang:       i18n.FromContext(r.Context()),
 	}
 	if l := app.MessageLimit; l.PerSecond > 0 {
 		client.limiter = rate.NewLimiter(l.PerSecond, l.Burst)

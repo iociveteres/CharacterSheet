@@ -374,6 +374,7 @@ export interface I18nParams {
     "sheet.combat.temporary": {};
     "sheet.combat.threshold": {};
     "sheet.components.rulebook": {};
+    "sheet.conditions.applyEffect": {};
     "sheet.conditions.closeStats": {};
     "sheet.conditions.openStats": {};
     "sheet.conditions.stacksTitle": {};
@@ -400,6 +401,13 @@ export interface I18nParams {
     "sheet.entries.group.weapons": {};
     "sheet.entries.initiative": {};
     "sheet.entries.movement": {};
+    "sheet.entries.rating": {};
+    "sheet.entries.ratingError.negativeBonus": { "stacks": string | number; "value": string | number };
+    "sheet.entries.ratingError.negativeRating": { "stacks": string | number; "value": string | number };
+    "sheet.entries.ratingError.nonFinite": { "stacks": string | number };
+    "sheet.entries.ratingError.syntax": {};
+    "sheet.entries.ratingPlaceholder": {};
+    "sheet.entries.ratingSyntax": {};
     "sheet.entries.skillName": {};
     "sheet.entries.thisItem": {};
     "sheet.entries.thisItemTitle": { "word": string | number };
@@ -785,6 +793,7 @@ export interface I18nParams {
     "sheet.schema.entryType.movementBonus": {};
     "sheet.schema.entryType.rollBonus": {};
     "sheet.schema.entryType.skillBonus": {};
+    "sheet.schema.entryType.unnaturalRating": {};
     "sheet.schema.entryType.weaponBonus": {};
     "sheet.schema.rollDomain.compensation": {};
     "sheet.schema.rollDomain.melee": {};
@@ -929,6 +938,7 @@ export interface I18nParams {
     "sheet.terms.block.mentalDisorders": {};
     "sheet.terms.block.money": {};
     "sheet.terms.block.mutations": {};
+    "sheet.terms.block.mutationsAndGifts": {};
     "sheet.terms.block.notes": {};
     "sheet.terms.block.permanent": {};
     "sheet.terms.block.powerShields": {};

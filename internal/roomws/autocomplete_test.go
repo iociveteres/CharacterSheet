@@ -2,6 +2,7 @@ package roomws
 
 import (
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"testing"
 	"testing/fstest"
@@ -86,11 +87,126 @@ func TestConditionsCollection(t *testing.T) {
 	}
 }
 
+func TestNamedDescriptionCollections(t *testing.T) {
+	catalogs := gamedata.LoadFS(fstest.MapFS{
+		"assets/diseases.json":         {Data: []byte(`[{"name":"Nurgle's Rot","name_ru":"Гниль Нургла","description":"Симптомы и лечение","page":471}]`)},
+		"assets/mental_disorders.json": {Data: []byte(`[{"name":"Phobia","name_ru":"Фобия","description":"Тест W+0","roll":{"min":74,"max":77}}]`)},
+	})
+	bc, pf := catalogs[models.KindBlackCrusade], catalogs[models.KindPathfinderCrusade]
+	for _, tt := range []struct {
+		collection, en, ru, wantSearch, wantApply string
+	}{
+		{"diseases", "rot", "ГНиЛЬ", `[{"name":"Nurgle's Rot","name_ru":"Гниль Нургла"}]`, `{"name":"Nurgle's Rot","description":"Симптомы и лечение"}`},
+		{"mentalDisorders", "phob", "ФОБ", `[{"name":"Phobia","name_ru":"Фобия"}]`, `{"name":"Phobia","description":"Тест W+0"}`},
+	} {
+		t.Run(tt.collection, func(t *testing.T) {
+			for _, query := range []string{tt.en, tt.ru} {
+				got, err := searchCollection(bc, tt.collection, query)
+				if err != nil || string(got) != tt.wantSearch {
+					t.Errorf("search %q = %s, %v; want %s", query, got, err, tt.wantSearch)
+				}
+				got, err = searchCollection(pf, tt.collection, query)
+				if err != nil || string(got) != "[]" {
+					t.Errorf("Pathfinder search %q = %s, %v; want []", query, got, err)
+				}
+			}
+			var entries []gamedata.CollectionEntry
+			if err := json.Unmarshal([]byte(tt.wantSearch), &entries); err != nil {
+				t.Fatal(err)
+			}
+			if got, ok := getClientJSON(bc, tt.collection, entries[0].Name); !ok || string(got) != tt.wantApply {
+				t.Errorf("apply = %s, %v; want %s", got, ok, tt.wantApply)
+			}
+		})
+	}
+}
+
+func TestMutationAutocomplete(t *testing.T) {
+	catalogs := gamedata.LoadFS(fstest.MapFS{
+		"assets/mutations.json": {Data: []byte(`[
+			{"name":"Wings (Fly)","name_ru":"Крылья (Мухи)","aliases":["Fly Wings","Крылья Мухи"],"description":"Flyer (A.b)"},
+			{"name":"Infernal Squire (Nurgle)","name_ru":"Инфернальный Оруженосец (Нургл)","description":"Plaguebearer"},
+			{"name":"Infernal Squire (Khorne)","name_ru":"Инфернальный Оруженосец (Кхорн)","description":"Bloodletter"},
+			{"name":"Face of Tzeentch","name_ru":"Лик Тзинча","description":"Deceive and Scrutiny","conditions":[
+				{"type":"SkillBonus","name":"Deceive","value":10},
+				{"type":"SkillBonus","name":"Scrutiny","value":10}
+			]}
+		]`)},
+	})
+	bc := catalogs[models.KindBlackCrusade]
+	for _, query := range []string{"Fly Wings", "КРЫЛЬЯ МУХИ", "Крылья (Мухи)"} {
+		got, err := searchCollection(bc, "mutations", query)
+		if want := `[{"name":"Wings (Fly)","name_ru":"Крылья (Мухи)"}]`; err != nil || string(got) != want {
+			t.Errorf("search %q = %s, %v; want %s", query, got, err, want)
+		}
+	}
+	pf := catalogs[models.KindPathfinderCrusade]
+	if got, err := searchCollection(pf, "mutations", "wings"); err != nil || string(got) != "[]" {
+		t.Errorf("Pathfinder search = %s, %v; want []", got, err)
+	}
+	raw, found := getClientJSON(bc, "mutations", "Infernal Squire (Khorne)")
+	var squire map[string]any
+	want := map[string]any{
+		"name": "Infernal Squire (Khorne)", "description": "Bloodletter",
+		"entries": map[string]any{"items": map[string]any{}, "layouts": map[string]any{}},
+	}
+	if !found || json.Unmarshal(raw, &squire) != nil || !reflect.DeepEqual(squire, want) {
+		t.Errorf("apply to the sheet = %s, %v", raw, found)
+	}
+	if got, err := searchCollection(bc, "mutations", "Лик Тзинча"); err != nil || string(got) != `[{"name":"Face of Tzeentch","name_ru":"Лик Тзинча"}]` {
+		t.Errorf("search with conditions = %s, %v", got, err)
+	}
+	got, ok := getClientJSON(bc, "mutations", "Face of Tzeentch")
+	var gift models.Mutation
+	if !ok || json.Unmarshal(got, &gift) != nil || len(gift.ConditionEntries.Items) != 2 {
+		t.Fatalf("apply with conditions = %s, %v", got, ok)
+	}
+	for id, entry := range gift.ConditionEntries.Items {
+		pos, laidOut := gift.ConditionEntries.Layouts[id]
+		if !laidOut || pos.ColIndex != 0 || pos.RowIndex < 0 || pos.RowIndex > 1 {
+			t.Fatalf("entry at %v: %+v", pos, entry)
+		}
+		want := []string{"Deceive", "Scrutiny"}[pos.RowIndex]
+		if entry.Type != "skill_bonus" || entry.Name != want || entry.SkillBonus != "10" {
+			t.Errorf("entry at %v = %+v, want %s +10", pos, entry, want)
+		}
+	}
+}
+
+func TestMutationAutocompleteRanksExactAliasBeforePrefixes(t *testing.T) {
+	var entries []json.RawMessage
+	for i := 1; i <= 20; i++ {
+		entries = append(entries, json.RawMessage(fmt.Sprintf(`{"name":"Blood Substitution %d"}`, i)))
+	}
+	entries = append(entries, json.RawMessage(`{"name":"Vampiric Addiction (Blood)","aliases":["Blood"]}`))
+	data, err := json.Marshal(entries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalogs := gamedata.LoadFS(fstest.MapFS{"assets/mutations.json": {Data: data}})
+	got, err := searchCollection(catalogs[models.KindBlackCrusade], "mutations", "Blood")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var results []gamedata.CollectionEntry
+	if err := json.Unmarshal(got, &results); err != nil {
+		t.Fatal(err)
+	}
+	if len(results) != 10 || results[0].Name != "Vampiric Addiction (Blood)" {
+		t.Fatalf("want 10 results starting with Vampiric Addiction (Blood), got %s", got)
+	}
+	for i, entry := range results[1:] {
+		if want := fmt.Sprintf("Blood Substitution %d", i+1); entry.Name != want {
+			t.Errorf("result %d = %q, want %q", i+2, entry.Name, want)
+		}
+	}
+}
+
 // gamedata.Load leaves a collection whose asset file is missing, or was
 // skipped as malformed, as a nil index.
 func TestCollectionsWithoutAsset(t *testing.T) {
 	g := gamedata.LoadFS(fstest.MapFS{"assets/placeholder.json": {Data: []byte(`[]`)}})[models.KindBlackCrusade]
-	for _, c := range []string{"advancements", "conditions", "gear", "cybernetics", "melee", "psychicPowers", "ranged", "techPowers", "materials", "inlays", "enchantments", "talents", "traits", "powerShields"} {
+	for _, c := range []string{"advancements", "conditions", "gear", "cybernetics", "diseases", "melee", "mentalDisorders", "mutations", "psychicPowers", "ranged", "techPowers", "materials", "inlays", "enchantments", "talents", "traits", "powerShields"} {
 		got, err := searchCollection(g, c, "a")
 		if err != nil || string(got) != "[]" {
 			t.Errorf("%s: search got %s, %v", c, got, err)

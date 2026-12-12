@@ -12,7 +12,8 @@ import (
 type indexable interface {
 	initRaw(json.RawMessage)
 	ClientJSON() json.RawMessage
-	getLowerNames() (string, string)
+	getLowerName() string
+	matchName(string) nameMatch
 }
 
 // CollectionEntry is the base entry type for simple name-searchable collections.
@@ -22,9 +23,10 @@ type CollectionEntry struct {
 	Name   string `json:"name"`
 	NameRu string `json:"name_ru,omitempty"`
 
-	raw         json.RawMessage
-	nameLower   string
-	nameRuLower string
+	raw          json.RawMessage
+	nameLower    string
+	nameRuLower  string
+	aliasesLower []string
 }
 
 func (e *CollectionEntry) initRaw(raw json.RawMessage) {
@@ -33,9 +35,51 @@ func (e *CollectionEntry) initRaw(raw json.RawMessage) {
 	e.nameRuLower = strings.ToLower(e.NameRu)
 }
 
-func (e *CollectionEntry) ClientJSON() json.RawMessage     { return e.raw }
-func (e *CollectionEntry) getLowerNames() (string, string) { return e.nameLower, e.nameRuLower }
-func (e *CollectionEntry) entryName() string               { return e.Name }
+func (e *CollectionEntry) ClientJSON() json.RawMessage { return e.raw }
+func (e *CollectionEntry) getLowerName() string        { return e.nameLower }
+func (e *CollectionEntry) entryName() string           { return e.Name }
+
+type nameMatch uint8
+
+const (
+	exactNameMatch nameMatch = iota
+	exactTranslationMatch
+	exactAliasMatch
+	prefixNameMatch
+	substringNameMatch
+	noNameMatch
+)
+
+func (e *CollectionEntry) matchName(query string) nameMatch {
+	switch query {
+	case e.nameLower:
+		return exactNameMatch
+	case e.nameRuLower:
+		return exactTranslationMatch
+	}
+
+	match := min(partialNameMatch(e.nameLower, query), partialNameMatch(e.nameRuLower, query))
+	for _, alias := range e.aliasesLower {
+		if alias == query {
+			return exactAliasMatch
+		}
+		if match != prefixNameMatch {
+			match = min(match, partialNameMatch(alias, query))
+		}
+	}
+	return match
+}
+
+func partialNameMatch(name, query string) nameMatch {
+	switch {
+	case strings.HasPrefix(name, query):
+		return prefixNameMatch
+	case strings.Contains(name, query):
+		return substringNameMatch
+	default:
+		return noNameMatch
+	}
+}
 
 // Index is a generic name-searchable collection.
 // T is the entry value type (CollectionEntry or a struct embedding it).
@@ -86,8 +130,7 @@ func (idx *Index[T, PT]) GetByName(name string) *T {
 	}
 	n := strings.ToLower(strings.TrimSpace(name))
 	for i := range idx.data {
-		nl, _ := PT(&idx.data[i]).getLowerNames()
-		if nl == n {
+		if PT(&idx.data[i]).getLowerName() == n {
 			return &idx.data[i]
 		}
 	}
@@ -102,8 +145,9 @@ func (idx *Index[T, PT]) All() []T {
 	return idx.data
 }
 
-// Search returns up to limit entries whose name or name_ru contains query
-// (case-insensitive). Prefix matches are returned before substring matches.
+// Search returns up to limit case-insensitive matches. Exact names, translations
+// and aliases rank above prefix and substring matches, in that order.
+// Ties follow the order of the asset file.
 func (idx *Index[T, PT]) Search(query string, limit int) []T {
 	if idx == nil {
 		return nil
@@ -116,26 +160,22 @@ func (idx *Index[T, PT]) Search(query string, limit int) []T {
 		return nil
 	}
 
-	var prefix, substr []T
+	var matches [noNameMatch][]T
 	for i := range idx.data {
-		nl, nrlu := PT(&idx.data[i]).getLowerNames()
-		isPrefix := strings.HasPrefix(nl, q) || strings.HasPrefix(nrlu, q)
-		isSub := !isPrefix && (strings.Contains(nl, q) || strings.Contains(nrlu, q))
-		if isPrefix {
-			prefix = append(prefix, idx.data[i])
-		} else if isSub {
-			substr = append(substr, idx.data[i])
-		}
-		if len(prefix)+len(substr) >= limit*2 {
-			break
+		rank := PT(&idx.data[i]).matchName(q)
+		if rank != noNameMatch && len(matches[rank]) < limit {
+			matches[rank] = append(matches[rank], idx.data[i])
 		}
 	}
 
-	combined := append(prefix, substr...)
-	if len(combined) > limit {
-		combined = combined[:limit]
+	var results []T
+	for _, group := range matches {
+		results = append(results, group[:min(len(group), limit-len(results))]...)
+		if len(results) == limit {
+			break
+		}
 	}
-	return combined
+	return results
 }
 
 // Type aliases for cleaner usage at call sites.

@@ -661,7 +661,12 @@ export interface ExperienceItem {
   hostileTo?: string;
 }
 export interface Mutations {
-  list: ItemGrid<NamedDescription>;
+  list: ItemGrid<Mutation>;
+}
+export interface Mutation {
+  name: string;
+  description: string;
+  entries: ItemGrid<ConditionEntry>;
 }
 export interface MentalDisorders {
   insanityPoints: number /* int */;

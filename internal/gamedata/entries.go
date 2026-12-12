@@ -31,8 +31,7 @@ func (s *assetString) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// assetConditionEntry is one element of the "conditions" array of
-// gear.json, cybernetics.json and conditions.json.
+// assetConditionEntry is one element of an asset's "conditions" array.
 type assetConditionEntry struct {
 	Type      string      `json:"type"`
 	Name      assetString `json:"name"`
@@ -55,6 +54,11 @@ func toConditionEntry(a assetConditionEntry) (e models.ConditionEntry, err error
 	switch a.Type {
 	case "CharacteristicBonus":
 		e = models.ConditionEntry{Type: "char_bonus", Name: name, Bonus: value, UnnaturalBonus: string(a.Unnatural)}
+	case "UnnaturalRating":
+		if strings.TrimSpace(name) == "" || strings.TrimSpace(value) == "" {
+			return e, fmt.Errorf("UnnaturalRating needs a characteristic and a rating")
+		}
+		e = models.ConditionEntry{Type: "unnatural_rating", Name: name, UnnaturalBonus: value}
 	case "CharacteristicCap":
 		e = models.ConditionEntry{Type: "char_cap", Name: name, Cap: value}
 	case "CharacteristicCapBonus":

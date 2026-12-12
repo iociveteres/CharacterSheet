@@ -82,6 +82,22 @@ func TestToConditionEntry(t *testing.T) {
 			`{"type":"BonusAP","apType":"Machine","value":"2"}`,
 			models.ConditionEntry{Type: "bonus_ap", APType: "machine", APValue: "2"},
 		},
+		{
+			`{"type":"UnnaturalRating","name":"S","value":2}`,
+			models.ConditionEntry{Type: "unnatural_rating", Name: "S", UnnaturalBonus: "2"},
+		},
+		{
+			`{"type":"UnnaturalRating","name":"S, T","value":"+0.5X▲"}`,
+			models.ConditionEntry{Type: "unnatural_rating", Name: "S, T", UnnaturalBonus: "+0.5X▲"},
+		},
+		{
+			`{"type":"BonusAP","apType":"Natural","value":"2/+1"}`,
+			models.ConditionEntry{Type: "bonus_ap", APType: "natural", APValue: "2/+1"},
+		},
+		{
+			`{"type":"BonusAP","apType":"other","value":"2X"}`,
+			models.ConditionEntry{Type: "bonus_ap", APType: "other", APValue: "2X"},
+		},
 		// Types without a name drop one the asset has: the sheet hides that field.
 		{
 			`{"type":"AblativeWounds","name":"W","value":"3"}`,

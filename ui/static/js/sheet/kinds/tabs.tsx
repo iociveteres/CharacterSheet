@@ -15,7 +15,8 @@ import { Fatigue, Infamy, InitiativeAndSize, Movement, MovementHeading } from ".
 import { CustomSkills } from "../characteristics/CustomSkills";
 import { Experience } from "../profile/Experience";
 import { CarryWeight, Cybernetics, Gear } from "../gear/Gear";
-import { Diseases, MentalDisorders, Mutations, Notes, Talents, Traits } from "../profile/NamedDescriptions";
+import { Diseases, MentalDisorders, Notes, Talents, Traits } from "../profile/NamedDescriptions";
+import { Mutations } from "../profile/Mutations";
 import { PowerShields } from "../gear/PowerShields";
 import { ResourceTrackers } from "../combat/ResourceTrackers";
 import { Skills } from "../characteristics/Skills";
@@ -267,13 +268,15 @@ export function GearTab({ money }: { money?: ComponentChildren }) {
 }
 
 export function AdvancementsTab() {
+    const { kindName } = useSheet();
     return (
         <NavTab id="show-advancements" label={t("sheet.terms.tab.advancements")} panelId="advancements" panelClass="advancements">
             <div id="advancements-grid">
                 <Experience />
 
                 <div>
-                    <h2 class="align-self-center">{t("sheet.terms.block.mutations")}</h2>
+                    <h2 class="align-self-center">{kindName === "black_crusade"
+                        ? t("sheet.terms.block.mutationsAndGifts") : t("sheet.terms.block.mutations")}</h2>
                     <Mutations />
                 </div>
                 <div>

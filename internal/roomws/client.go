@@ -46,7 +46,8 @@ var upgrader = websocket.Upgrader{
 
 // Client is a middleman between the websocket connection and the hub.
 type Client struct {
-	hub *Hub
+	hub        *Hub
+	registered chan struct{}
 	// The websocket connection.
 	conn *websocket.Conn
 	// Buffered channel of outbound messages.
@@ -135,6 +136,9 @@ func (server *Server) buildBestiaryHandlerMap() map[string]wsHandler {
 // ensures that there is at most one reader on a connection by executing all
 // reads from this goroutine.
 func (c *Client) readPump(app *Server) {
+	// A direct reply can overtake a buffered registration and be dropped.
+	// This client holds a reference to the hub until readPump returns.
+	<-c.registered
 	handlers := c.hub.handlers
 
 	defer func() {

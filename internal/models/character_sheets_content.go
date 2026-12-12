@@ -650,7 +650,13 @@ type ExperienceItem struct {
 }
 
 type Mutations struct {
-	List ItemGrid[NamedDescription] `json:"list"`
+	List ItemGrid[Mutation] `json:"list"`
+}
+
+type Mutation struct {
+	Name             string                   `json:"name"`
+	Description      string                   `json:"description"`
+	ConditionEntries ItemGrid[ConditionEntry] `json:"entries"`
 }
 
 type MentalDisorders struct {

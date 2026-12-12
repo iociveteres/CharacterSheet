@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { parseCharacteristics } from "./entryValues";
+import { isStackExpr, parseCharacteristics, resolveStackExpr } from "./entryValues";
+
+describe("stack expressions", () => {
+    it.each([".X", "-.X", " . x ", ".X▲+2"])("rejects a bare decimal point in %s", expr => {
+        expect(isStackExpr(expr)).toBe(false);
+        expect(resolveStackExpr(expr, 3)).toBe(0);
+    });
+
+    it.each([
+        ["X", 3], ["-X", -3], ["1.X", 3], [".5X", 1], ["-.5X", -2], ["0.5X▲ + 2", 4],
+    ])("accepts and evaluates %s", (expr, expected) => {
+        expect(isStackExpr(expr)).toBe(true);
+        expect(resolveStackExpr(expr, 3)).toBe(expected);
+    });
+});
 
 const KEYS = ["WS", "BS", "S", "T", "A", "I", "P", "W", "F", "Inf", "Cor"];
 const ANY = KEYS.slice(0, 9);

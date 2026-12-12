@@ -7,6 +7,7 @@ import { t } from "../../i18n";
 import { BODY_PARTS, type BodyPartKey } from "../schema/constants";
 import type { SheetSignals } from "../schema/sheet";
 import { resolveStackExpr } from "../modifiers/entryValues";
+import { parseTraitRating, resolveTraitRatings } from "../modifiers/traitRatings";
 import { signed } from "../components/format";
 import { characteristicBonus } from "../characteristics/characteristicRules";
 import { collectEntries, sumEntryField } from "../modifiers/entries";
@@ -123,33 +124,37 @@ function shieldAp(state: SheetSignals, attackPath: string, attack: MeleeAttack, 
 
 export type ApSource = { name: string | null; apType: string; ap: number };
 
-// AP of these types is the same under every part. Natural, daemonic and
-// machine AP do not stack: the highest of the manual field and the entries of
-// the type counts. Other AP stacks.
 const AP_CATEGORIES = [
-    { apType: "daemonic", field: "daemonicValue", stacks: false },
-    { apType: "natural", field: "naturalArmourValue", stacks: false },
-    { apType: "machine", field: "machineValue", stacks: false },
-    { apType: "other", field: "otherArmourValue", stacks: true },
+    { apType: "daemonic", field: "daemonicValue" },
+    { apType: "natural", field: "naturalArmourValue" },
+    { apType: "machine", field: "machineValue" },
+    { apType: "other", field: "otherArmourValue" },
 ] as const;
 
 type ApCategory = (typeof AP_CATEGORIES)[number];
 type CategoryAp = { ap: number; sources: ApSource[] };
 
-/** The AP of a category and what makes it up: every non-zero source that stacks, else the one that counts. */
-function categoryAp(state: SheetSignals, { apType, field, stacks }: ApCategory): CategoryAp {
-    const manual: ApSource = { name: null, apType, ap: num(state.armour?.[field]) };
-    const entries: ApSource[] = collectEntries(state, "bonus_ap")
-        .filter(({ entry }) => (entry.apType?.value || "natural") === apType)
-        .map(({ entry, stacks: n, source }) => ({ name: nameOf(source), apType, ap: resolveStackExpr(entry.apValue?.value, n) }));
-    if (stacks) {
+function categoryAp(state: SheetSignals, { apType, field }: ApCategory): CategoryAp {
+    const manual = num(state.armour?.[field]);
+    const entries = collectEntries(state, "bonus_ap", entry => (entry.apType?.value || "natural") === apType);
+    if (apType === "other") {
+        const sources: ApSource[] = entries
+            .map(({ entry, stacks, source }) => ({ name: nameOf(source), apType, ap: resolveStackExpr(entry.apValue?.value, stacks) }));
         return {
-            ap: entries.reduce((sum, s) => sum + s.ap, manual.ap),
-            sources: [...entries, manual].filter(s => s.ap),
+            ap: sources.reduce((sum, source) => sum + source.ap, manual),
+            sources: [...sources, { name: null, apType, ap: manual }].filter(source => source.ap),
         };
     }
-    const best = entries.reduce((b, s) => (s.ap > b.ap ? s : b), manual);
-    return { ap: best.ap, sources: best.ap ? [best] : [] };
+
+    const ratings = entries.flatMap(({ entry, stacks, source }) =>
+        parseTraitRating<string | null>(entry.apValue?.value, stacks, nameOf(source)) ?? []);
+    const result = resolveTraitRatings([{ source: null, rating: manual }, ...ratings]);
+    return {
+        ap: result.total,
+        sources: [...(result.base ? [result.base] : []), ...result.bonuses]
+            .filter(({ value }) => value !== 0)
+            .map(({ source, value }) => ({ name: source, apType, ap: value })),
+    };
 }
 
 export type GearPiece = { name: string; ap: number | null; superAp: number | null };
@@ -204,13 +209,17 @@ export function armourComputeds(state: SheetSignals) {
     });
     const categories = Object.fromEntries(AP_CATEGORIES.map(c => [c.apType, computed(() => categoryAp(state, c))])) as
         { [T in ApCategory["apType"]]: ReadonlySignal<CategoryAp> };
-    const categoriesAp = computed(() => AP_CATEGORIES.reduce((sum, c) => sum + categories[c.apType].value.ap, 0));
+    const bodyArmour = computed(() => categories.natural.value.ap >= categories.machine.value.ap
+        ? categories.natural.value
+        : categories.machine.value);
     const daemonic = computed(() => categories.daemonic.value.ap);
+    const categoriesAp = computed(() => bodyArmour.value.ap + categories.other.value.ap + daemonic.value);
     const ablativeWounds = computed(() => sumEntryField(state, "ablative_wounds", "ablativeWounds"));
 
     return {
         toughnessBase,
-        misc: computed(() => AP_CATEGORIES.flatMap(c => categories[c.apType].value.sources)),
+        daemonic: categories.daemonic,
+        misc: computed(() => [...categories.daemonic.value.sources, ...bodyArmour.value.sources, ...categories.other.value.sources]),
         ablativeWounds,
         woundsRemaining: computed(() => num(state.armour?.woundsMax) + ablativeWounds.value - num(state.armour?.woundsCur)),
         parts: Object.fromEntries(BODY_PARTS.map(({ key }) => [key, bodyPartComputeds(state, key, toughnessBase, categoriesAp, daemonic)])) as

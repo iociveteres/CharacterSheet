@@ -22,6 +22,8 @@ interface Case {
     tested?: boolean;
     /** The entry picked and what its Magic test sets in the roll (magic/spellRoll.ts). */
     fromTest?: { entry: string; roll: object };
+    /** A rulebook effect present in the selected description. */
+    descriptionIncludes?: string;
 }
 
 const CASES: Case[] = [
@@ -31,6 +33,10 @@ const CASES: Case[] = [
     { collection: "gear", grid: "gear", query: "Gamb", stale: "description" },
     { collection: "cybernetics", grid: "cybernetics", query: "Bion", stale: "description" },
     { collection: "conditions", grid: "conditions", query: "Frenz" },
+    { collection: "diseases", grid: "diseases", query: "Nurgle's Rot", stale: "description" },
+    { collection: "mentalDisorders", grid: "mentalDisorders", query: "Phobia", stale: "description" },
+    { collection: "mutations", grid: "mutations", query: "Крылья Мухи", stale: "description", descriptionIncludes: "Flyer (A.b)" },
+    { collection: "mutations", grid: "mutations", query: "Infernal Squire (Nurgle)", stale: "description", descriptionIncludes: "Чумоноса" },
     { collection: "advancements", grid: "experienceLog", query: "WS +" },
     { collection: "ranged", grid: "rangedAttacks", query: "Flin", stale: "special", roll: "rangedAttack", tested: true },
     { collection: "melee", grid: "meleeAttacks", query: "Warh", stale: "grip", editStale: ".grip-edit", roll: "meleeAttack", tested: true },
@@ -59,7 +65,7 @@ describe.skipIf(!config.gamedata)("autocomplete", () => {
     });
 
     for (const c of CASES) {
-        it(`${c.collection}: the picked entry fills the item for both players and after a reload`, async () => {
+        it(`${c.collection}: ${c.query} fills the item for both players and after a reload`, async () => {
             const { a, b } = t;
             const item = await addItem(a, await showGrid(a, grid(c.grid)));
             const stale = c.stale && `${item}.${c.stale}`;
@@ -96,6 +102,7 @@ describe.skipIf(!config.gamedata)("autocomplete", () => {
             const applied = await a.waitReceived(m => m.type === "autocompleteApplied" && m.path === item, "autocompleteApplied");
             const entry = applied.changes;
             expect(entry.name).toBe(picked);
+            if (c.descriptionIncludes) expect(entry.description).toContain(c.descriptionIncludes);
             await b.waitReceived(m => m.type === "autocompleteApplied" && m.path === item, "autocompleteApplied");
 
             const check = async (p: Player, when: string) => {
@@ -125,4 +132,52 @@ describe.skipIf(!config.gamedata)("autocomplete", () => {
             await check(a, "after a reload");
         });
     }
+
+    it("counts a mutation's entries, syncs edits and replaces its entries on another pick", async () => {
+        const { a, b } = t;
+        const checkPerception = async (value: string) => {
+            for (const p of [a, b]) {
+                await p.openNavTab("player");
+                await p.expectValue("characteristics.P.calculatedValue", value);
+            }
+        };
+        await a.openNavTab("player");
+        await a.write("characteristics.P.value", "40");
+        await checkPerception("40");
+
+        const mutations = grid("mutations");
+        const item = await addItem(a, await showGrid(a, mutations));
+        const pick = async (query: string) => {
+            await showGrid(a, mutations);
+            await a.clearRecords();
+            await a.click(`${item}.name`);
+            await a.page.keyboard.press("Control+a");
+            await a.page.keyboard.type(query);
+            await eventually(() => a.count({ sel: ".autocomplete-dropdown" }), n => expect(n).toBe(1));
+            await a.click({ sel: ".autocomplete-dropdown .autocomplete-option", nth: 0 });
+            return (await a.waitReceived(m => m.type === "autocompleteApplied" && m.path === item, "mutation applied")).changes;
+        };
+
+        const withEffect = await pick("Глаза-Стебельки");
+        const [entryId] = byLayout(withEffect.entries);
+        const entriesPath = `${item}.entries.items`;
+        const entry = `${entriesPath}.${entryId}`;
+        await checkPerception("50");
+        await showGrid(a, mutations);
+        await a.write(`${entry}.bonus`, "15");
+        await checkPerception("55");
+        await a.reload();
+        await checkPerception("55");
+
+        const withoutEffect = await pick("Крылья Мухи");
+        expect(withoutEffect.entries).toEqual({ items: {}, layouts: {} });
+        await checkPerception("40");
+
+        await showGrid(a, mutations);
+        await a.click({ sel: `[data-id="${item.split(".").at(-1)}"] .add-first-condition` });
+        const [manualId] = (await a.layout(entriesPath)).flat();
+        await a.write(`${entriesPath}.${manualId}.name`, "P");
+        await a.write(`${entriesPath}.${manualId}.bonus`, "5X");
+        await checkPerception("45");
+    });
 });

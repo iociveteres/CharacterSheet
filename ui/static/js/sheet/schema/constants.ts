@@ -398,6 +398,7 @@ export const ENTRY_TYPES: readonly Option[] = [
     { value: "char_cap", label: t("sheet.schema.entryType.charCap") },
     { value: "char_cap_bonus", label: t("sheet.schema.entryType.charCapBonus") },
     { value: "char_override", label: t("sheet.schema.entryType.charOverride") },
+    { value: "unnatural_rating", label: t("sheet.schema.entryType.unnaturalRating") },
     { value: "roll_bonus", label: t("sheet.schema.entryType.rollBonus") },
     { value: "skill_bonus", label: t("sheet.schema.entryType.skillBonus") },
     { value: "ablative_wounds", label: t("sheet.schema.entryType.ablativeWounds") },

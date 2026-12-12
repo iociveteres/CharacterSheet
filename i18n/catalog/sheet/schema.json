@@ -3,6 +3,7 @@
   "sheet.schema.entryType.charCap": { "en": "Char. Cap", "ru": "Предел хар.", "note": "потолок характеристики" },
   "sheet.schema.entryType.charCapBonus": { "en": "Cap Bonus", "ru": "Бонус предела", "note": "прибавка к потолку характеристики" },
   "sheet.schema.entryType.charOverride": { "en": "Char. Override", "ru": "Замена хар.", "note": "характеристика задаётся числом вместо своего значения" },
+  "sheet.schema.entryType.unnaturalRating": { "en": "Unnat. Rating", "ru": "Рейтинг сверхъест.", "note": "рейтинг трейта Unnatural Characteristic" },
   "sheet.schema.entryType.rollBonus": { "en": "Roll Bonus", "ru": "Бонус броска" },
   "sheet.schema.entryType.skillBonus": { "en": "Skill Bonus", "ru": "Бонус навыка" },
   "sheet.schema.entryType.ablativeWounds": { "en": "Ab. Wounds", "ru": "Абл. раны" },

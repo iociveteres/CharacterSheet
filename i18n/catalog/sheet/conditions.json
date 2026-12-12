@@ -3,6 +3,7 @@
   "sheet.conditions.closeStats": { "en": "Close Stats", "ru": "Закрыть хар.", "note": "полностью «Закрыть характеристики»; сокращено при вёрстке: кнопка над листом; та же кнопка, когда панель открыта" },
   "sheet.conditions.statsTitle": { "en": "Characteristics and conditions", "ru": "Характеристики и состояния", "note": "подсказка той же кнопки" },
   "sheet.conditions.stacksTitle": { "en": "Stack count — uses in place of X in entries", "ru": "Число стаков — подставляется вместо X в записях", "note": "подсказка поля X у состояния" },
+  "sheet.conditions.applyEffect": { "en": "Apply effect", "ru": "Применять эффект", "note": "название флажка, который включает модификаторы состояния" },
   "sheet.conditions.syntax": { "en": "Use X as variable and ▲/▼ after X to round up/down (e.g. 0.5X▲+1). Click to copy:", "ru": "X — переменная, ▲/▼ после X округляют вверх/вниз (например, 0.5X▲+1). Нажмите, чтобы скопировать:" },
   "sheet.conditions.summary.unnatural": { "en": "unnatural {value}", "ru": "сверхъест. {value}", "note": "подсказка состояния: прибавка к сверхъестественной характеристике" },
   "sheet.conditions.summary.unnaturalSet": { "en": "unnatural = {value}", "ru": "сверхъест. = {value}" },

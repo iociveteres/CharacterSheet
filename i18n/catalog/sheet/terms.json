@@ -86,6 +86,7 @@
   "sheet.terms.block.money": { "en": "Money", "ru": "Деньги" },
   "sheet.terms.block.cybernetics": { "en": "Cybernetics", "ru": "Кибернетика", "note": "глава IV › БИОНИКА И КИБЕРНЕТИКА" },
   "sheet.terms.block.mutations": { "en": "Mutations", "ru": "Мутации" },
+  "sheet.terms.block.mutationsAndGifts": { "en": "Mutations and Gifts", "ru": "Мутации и дары", "note": "глава VII › ПОРЧА › МУТАЦИИ и таблицы даров покровителей" },
   "sheet.terms.block.mentalDisorders": { "en": "Mental Disorders", "ru": "Ментальные расстройства", "note": "VIII › БЕЗУМИЕ › Ментальные Расстройства; вариант в тексте: психические расстройства" },
   "sheet.terms.block.diseases": { "en": "Diseases", "ru": "Болезни", "note": "глава VIII › БОЛЕЗНИ" },
   "sheet.terms.block.experience": { "en": "Experience", "ru": "Опыт", "note": "III › ОПЫТ; сокращение xp" },
