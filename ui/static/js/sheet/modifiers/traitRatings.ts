@@ -12,8 +12,7 @@ function ratingTerms(raw: string | null | undefined) {
     const rating = terms.find(term => !term.startsWith("+"));
     const bonus = terms.find(term => term.startsWith("+"))?.slice(1);
     if (terms.length !== Number(rating !== undefined) + Number(bonus !== undefined)) return null;
-    // The shared stack grammar matches a bare decimal point as a coefficient, which resolves to NaN.
-    if ([rating, bonus].some(term => term !== undefined && (!term || /^(?:[+-]|\.x)/i.test(term) || !isStackExpr(term)))) return null;
+    if ([rating, bonus].some(term => term !== undefined && (!term || /^[+-]/.test(term) || !isStackExpr(term)))) return null;
     return { rating, bonus };
 }
 
@@ -36,31 +35,33 @@ export function parseTraitRating<T>(raw: string | null | undefined, stacks: numb
 /** When a pair supplies the best base, every other pair can use its bonus. */
 export function resolveTraitRatings<T>(sources: readonly TraitRating<T>[], override?: Contribution<T>) {
     let base = override;
-    const bonuses: Contribution<T>[] = [];
-    const pairs: { source: T; rating: number; bonusIndex: number }[] = [];
-    for (const { source, rating, bonus } of sources) {
-        if (rating !== undefined && bonus !== undefined) {
-            pairs.push({ source, rating, bonusIndex: bonuses.length });
-        } else if (rating !== undefined && !override && (!base || rating > base.value)) {
-            base = { source, value: rating };
-        }
-        if (bonus !== undefined) bonuses.push({ source, value: bonus });
-    }
-
-    let bestGain = 0;
-    let usedPair: (typeof pairs)[number] | undefined;
+    let usedPair = -1;
     if (!override) {
-        for (const pair of pairs) {
-            const gain = pair.rating - (base?.value ?? 0) - bonuses[pair.bonusIndex].value;
+        for (const { source, rating, bonus } of sources) {
+            if (rating === undefined || bonus !== undefined) continue;
+            if (!base || rating > base.value) base = { source, value: rating };
+        }
+
+        // Using a pair as the base costs its bonus. Keep the plain base on a tie.
+        const plain = base?.value ?? 0;
+        let bestGain = 0;
+        for (const [i, { source, rating, bonus }] of sources.entries()) {
+            if (rating === undefined || bonus === undefined) continue;
+            const gain = rating - plain - bonus;
             if (gain > bestGain) {
                 bestGain = gain;
-                usedPair = pair;
+                usedPair = i;
+                base = { source, value: rating };
             }
         }
     }
-    if (usedPair) {
-        base = { source: usedPair.source, value: usedPair.rating };
-        bonuses.splice(usedPair.bonusIndex, 1);
+
+    const bonuses: Contribution<T>[] = [];
+    let total = base?.value ?? 0;
+    for (const [i, { source, bonus }] of sources.entries()) {
+        if (i === usedPair || bonus === undefined) continue;
+        bonuses.push({ source, value: bonus });
+        total += bonus;
     }
-    return { total: bonuses.reduce((total, { value }) => total + value, base?.value ?? 0), base, bonuses };
+    return { total, base, bonuses };
 }

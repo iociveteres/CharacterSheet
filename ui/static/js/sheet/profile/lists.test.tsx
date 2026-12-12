@@ -147,10 +147,18 @@ describe("Mutations", () => {
         expect(perception()).toBe(45);
     });
 
-    it("renders a name and description in Pathfinder Crusade", () => {
-        loadSheet({ mutations: { list: { items: { m: { name: "Mark", description: "Description" } } } } }, pathfinderCrusade);
+    it("shows only the name and description and ignores mutation entries in Pathfinder Crusade", () => {
+        const mutation = {
+            name: "Mark", description: "Description",
+            entries: { items: { e: { type: "char_bonus", name: "P", bonus: "10" } } },
+        };
+        loadSheet({
+            characteristics: { P: { value: "40" } },
+            mutations: { list: { items: { m: mutation } } },
+        }, pathfinderCrusade);
         rendered = renderBlock(<Mutations />);
 
+        expect(value("characteristics.P.calculatedValue")).toBe(40);
         expect(field("m", "name").value).toBe("Mark");
         expect(field("m", "name").closest(".autocomplete-anchor")).toBeNull();
         expect(field<HTMLTextAreaElement>("m", "description").value).toBe("Description");

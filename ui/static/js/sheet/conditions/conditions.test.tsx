@@ -318,7 +318,7 @@ describe("Conditions", () => {
         const body = armour.parts.body;
         const path = "conditions.list.items";
         expect(body.total.value - armour.toughnessBase.value).toBe(7);
-        expect(armour.machine.value.ap).toBe(2);
+        expect(armour.misc.value.map(({ apType, ap }) => [apType, ap])).toEqual([["natural", 4]]);
         act(() => {
             applyRemote({
                 type: "createItem", path, itemId: "pseudo",

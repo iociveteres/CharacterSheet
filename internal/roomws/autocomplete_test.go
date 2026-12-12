@@ -144,8 +144,14 @@ func TestMutationAutocomplete(t *testing.T) {
 	if got, err := searchCollection(pf, "mutations", "wings"); err != nil || string(got) != "[]" {
 		t.Errorf("Pathfinder search = %s, %v; want []", got, err)
 	}
-	if got, ok := getClientJSON(bc, "mutations", "Infernal Squire (Khorne)"); !ok || string(got) != `{"description":"Bloodletter","entries":{"items":{},"layouts":{}},"name":"Infernal Squire (Khorne)"}` {
-		t.Errorf("apply to the sheet = %s, %v", got, ok)
+	raw, found := getClientJSON(bc, "mutations", "Infernal Squire (Khorne)")
+	var squire map[string]any
+	want := map[string]any{
+		"name": "Infernal Squire (Khorne)", "description": "Bloodletter",
+		"entries": map[string]any{"items": map[string]any{}, "layouts": map[string]any{}},
+	}
+	if !found || json.Unmarshal(raw, &squire) != nil || !reflect.DeepEqual(squire, want) {
+		t.Errorf("apply to the sheet = %s, %v", raw, found)
 	}
 	if got, err := searchCollection(bc, "mutations", "Лик Тзинча"); err != nil || string(got) != `[{"name":"Face of Tzeentch","name_ru":"Лик Тзинча"}]` {
 		t.Errorf("search with conditions = %s, %v", got, err)

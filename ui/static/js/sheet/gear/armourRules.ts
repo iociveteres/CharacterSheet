@@ -218,8 +218,6 @@ export function armourComputeds(state: SheetSignals) {
 
     return {
         toughnessBase,
-        natural: categories.natural,
-        machine: categories.machine,
         daemonic: categories.daemonic,
         misc: computed(() => [...categories.daemonic.value.sources, ...bodyArmour.value.sources, ...categories.other.value.sources]),
         ablativeWounds,

@@ -3,7 +3,7 @@
 
 const PLAIN_NUMBER = /^[+-]?\d+(\.\d+)?$/;
 // [coeff]X[▲▼]?[±additive]?
-const STACK_TERM = /^(-?\d*\.?\d*)X([▲▼])?([+-]\d+(\.\d+)?)?$/i;
+const STACK_TERM = /^(-?(?:\d+(?:\.\d*)?|\.\d+)?)X([▲▼])?([+-]\d+(?:\.\d+)?)?$/i;
 
 export const stackCount = (value: unknown): number => parseInt(String(value), 10) || 1;
 

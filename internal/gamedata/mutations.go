@@ -1,6 +1,10 @@
 package gamedata
 
-import "encoding/json"
+import (
+	"encoding/json"
+
+	"charactersheet.iociveteres.net/internal/models"
+)
 
 // Mutation is an autocomplete entry for a mutation or a patron gift.
 type Mutation struct {
@@ -16,7 +20,12 @@ func (m *Mutation) initRaw(raw json.RawMessage) {
 func (m *Mutation) skippedConditions() []string { return m.conditions.skipped }
 
 func (m *Mutation) ClientJSON() json.RawMessage {
-	return withEntries(m.NamedDescription.ClientJSON(), m.conditions, nil)
+	out, _ := json.Marshal(models.Mutation{
+		Name:             m.Name,
+		Description:      m.Description,
+		ConditionEntries: m.conditions.grid(),
+	})
+	return out
 }
 
 type MutationIndex = Index[Mutation, *Mutation]

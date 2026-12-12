@@ -14,6 +14,16 @@ describe("trait ratings", () => {
         expect(resolve("+1/2").total).toBe(2);
     });
 
+    it("keeps the plain rating on a tie and spends only the winning pair's bonus", () => {
+        expect(resolve("8/+4", "4")).toEqual({
+            total: 8, base: { source: "4", value: 4 }, bonuses: [{ source: "8/+4", value: 4 }],
+        });
+        expect(resolve("8/+4", "7/+1", "7/+1")).toEqual({
+            total: 12, base: { source: "7/+1", value: 7 },
+            bonuses: [{ source: "8/+4", value: 4 }, { source: "7/+1", value: 1 }],
+        });
+    });
+
     it.each(["", "4/", "4/2", "+4/+2", "4/+2/+1", "+-4", "1d10", ".X", "+.X", " . x ", "2/+.X"])(
         "rejects malformed rating %j in validation and calculation", raw => {
             expect(evaluateTraitRating(raw, 3)).toEqual({ error: "syntax" });
