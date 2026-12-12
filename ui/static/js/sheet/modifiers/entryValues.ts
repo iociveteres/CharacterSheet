@@ -5,6 +5,8 @@ const PLAIN_NUMBER = /^[+-]?\d+(\.\d+)?$/;
 // [coeff]X[▲▼]?[±additive]?
 const STACK_TERM = /^(-?\d*\.?\d*)X([▲▼])?([+-]\d+(\.\d+)?)?$/i;
 
+export const stackCount = (value: unknown): number => parseInt(String(value), 10) || 1;
+
 /** Whether resolveStackExpr reads `expr` as a number or a stack expression; "½WS.b▲" and "1d10" it does not. */
 export function isStackExpr(expr: string | number | null | undefined): boolean {
     const s = String(expr ?? '').replace(/\s+/g, '');

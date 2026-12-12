@@ -10,7 +10,6 @@
   "sheet.schema.entryType.initiativeBonus": { "en": "Init. Bonus", "ru": "Бонус иниц." },
   "sheet.schema.entryType.movementBonus": { "en": "Move. Bonus", "ru": "Бонус движ." },
   "sheet.schema.entryType.bonusAp": { "en": "Bonus AP", "ru": "Бонус AP" },
-  "sheet.schema.entryType.armourTraitRating": { "en": "Defence Trait", "ru": "Трейт защиты", "note": "рейтинг Natural Armour, Machine или Daemonic" },
   "sheet.schema.entryType.weaponBonus": { "en": "Weapon", "ru": "Оружие", "note": "запись, которая прибавляет к полям оружия" },
   "sheet.schema.rollDomain.ranged": { "en": "Applies to ranged attack rolls", "ru": "Действует на броски стрелковых атак", "note": "подсказка флажка бонуса броска" },
   "sheet.schema.rollDomain.melee": { "en": "Applies to melee attack rolls", "ru": "Действует на броски рукопашных атак" },

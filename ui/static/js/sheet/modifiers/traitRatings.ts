@@ -1,6 +1,10 @@
 import { isStackExpr, resolveStackExpr } from "./entryValues";
 
-type TraitRating<T> = { source: T; rating?: number; bonus?: number };
+type RatingValues = { rating?: number; bonus?: number };
+type TraitRating<T> = RatingValues & { source: T };
+type RatingError =
+    | { error: "syntax" | "nonFinite" }
+    | { error: "negativeRating" | "negativeBonus"; value: number };
 type Contribution<T> = { source: T; value: number };
 
 function ratingTerms(raw: string | null | undefined) {
@@ -13,18 +17,20 @@ function ratingTerms(raw: string | null | undefined) {
     return { rating, bonus };
 }
 
-export function isTraitRating(raw: string): boolean {
-    return ratingTerms(raw) !== null;
+export function evaluateTraitRating(raw: string | null | undefined, stacks: number): RatingValues | RatingError {
+    const terms = ratingTerms(raw);
+    if (!terms) return { error: "syntax" };
+    const rating = terms.rating === undefined ? undefined : resolveStackExpr(terms.rating, stacks);
+    const bonus = terms.bonus === undefined ? undefined : resolveStackExpr(terms.bonus, stacks);
+    if (!Number.isFinite(rating ?? 0) || !Number.isFinite(bonus ?? 0)) return { error: "nonFinite" };
+    if (rating !== undefined && rating < 0) return { error: "negativeRating", value: rating };
+    if (bonus !== undefined && bonus < 0) return { error: "negativeBonus", value: bonus };
+    return { rating, bonus };
 }
 
 export function parseTraitRating<T>(raw: string | null | undefined, stacks: number, source: T): TraitRating<T> | null {
-    const terms = ratingTerms(raw);
-    if (!terms) return null;
-    const rating = terms.rating === undefined ? undefined : resolveStackExpr(terms.rating, stacks);
-    const bonus = terms.bonus === undefined ? undefined : resolveStackExpr(terms.bonus, stacks);
-    if ((rating !== undefined && (!Number.isFinite(rating) || rating < 0))
-        || (bonus !== undefined && (!Number.isFinite(bonus) || bonus < 0))) return null;
-    return { source, rating, bonus };
+    const result = evaluateTraitRating(raw, stacks);
+    return "error" in result ? null : { source, ...result };
 }
 
 /** When a pair supplies the best base, every other pair can use its bonus. */

@@ -86,17 +86,6 @@ func toConditionEntry(a assetConditionEntry) (e models.ConditionEntry, err error
 	case "BonusAP":
 		// The sheet's AP types are lowercase and gear/armourRules.ts compares them as is.
 		e = models.ConditionEntry{Type: "bonus_ap", APType: strings.ToLower(string(a.APType)), APValue: value}
-	case "ArmourTraitRating":
-		apType := strings.ToLower(string(a.APType))
-		switch apType {
-		case "natural", "machine", "daemonic":
-		default:
-			return e, fmt.Errorf("unknown armour trait %q", a.APType)
-		}
-		if strings.TrimSpace(value) == "" {
-			return e, fmt.Errorf("ArmourTraitRating needs a rating")
-		}
-		e = models.ConditionEntry{Type: "armour_trait_rating", APType: apType, APValue: value}
 	case "WeaponBonus":
 		// The sheet reads a missing field as rng, so a misspelt one would
 		// lengthen the range instead of failing.

@@ -434,7 +434,7 @@ describe("StatBlock", () => {
             "T unnatural = 0",
             "Tests on Any +10 (only Ranged, Psy)",
             "Dodge +2",
-            "Natural AP +2",
+            "Natural AP 2",
         ]);
         expect(hoverLines($('[data-id="c1"] .stat-condition-name'))).toEqual(["Bleeding"]);
     });

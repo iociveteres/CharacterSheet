@@ -733,6 +733,12 @@ label {
         width: 5.5em;
     }
 
+    .rating-error {
+        flex-basis: 100%;
+        color: var(--accent-attention);
+        font-size: 11px;
+    }
+
     .drag-handle {
         align-self: flex-end;
         margin-left: 0;

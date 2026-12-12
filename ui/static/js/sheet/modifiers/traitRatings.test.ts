@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTraitRating, parseTraitRating, resolveTraitRatings } from "./traitRatings";
+import { evaluateTraitRating, parseTraitRating, resolveTraitRatings } from "./traitRatings";
 
 describe("trait ratings", () => {
     const resolve = (...values: string[]) => resolveTraitRatings(values.flatMap(value =>
@@ -16,7 +16,7 @@ describe("trait ratings", () => {
 
     it.each(["", "4/", "4/2", "+4/+2", "4/+2/+1", "+-4", "1d10", ".X", "+.X", " . x ", "2/+.X"])(
         "rejects malformed rating %j in validation and calculation", raw => {
-            expect(isTraitRating(raw)).toBe(false);
+            expect(evaluateTraitRating(raw, 3)).toEqual({ error: "syntax" });
             expect(parseTraitRating(raw, 3, raw)).toBeNull();
         },
     );
@@ -28,13 +28,13 @@ describe("trait ratings", () => {
         [".5X", 1, undefined],
         ["1.X", 3, undefined],
     ])("accepts rating %j in validation and calculation", (raw, rating, bonus) => {
-        expect(isTraitRating(raw)).toBe(true);
+        expect(evaluateTraitRating(raw, 3)).toEqual({ rating, bonus });
         expect(parseTraitRating(raw, 3, raw)).toEqual({ source: raw, rating, bonus });
     });
 
     it("checks the calculated value at the actual stack count", () => {
-        const raw = "+2X-8";
-        expect(isTraitRating(raw)).toBe(true);
+        const raw = "4/+2X-8";
+        expect(evaluateTraitRating(raw, 3)).toEqual({ error: "negativeBonus", value: -2 });
         expect(parseTraitRating(raw, 3, raw)).toBeNull();
         expect(parseTraitRating(raw, 5, raw)?.bonus).toBe(2);
     });

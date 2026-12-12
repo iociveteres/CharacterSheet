@@ -10,6 +10,7 @@ import { unnaturalSummary } from "../characteristics/characteristicSummary";
 import { armourComputeds } from "../gear/armourRules";
 import { ConditionsControl } from "./ConditionsControl";
 import { Conditions } from "./Conditions";
+import { conditionSummary } from "./conditionSummary";
 
 const pos = (colIndex: number, rowIndex: number) => ({ colIndex, rowIndex });
 const value = (path: string) => (resolvePath(testState(), path) as Signal<unknown>).value;
@@ -311,7 +312,7 @@ describe("Conditions", () => {
         expect(ws()).toBe(1);
     });
 
-    it("adds Daemonic sources and applies only the better of Natural Armour and Machine", () => {
+    it("applies trait ratings in Bonus AP and validates formulas at the current stacks", () => {
         const state = loadSheet({ armour: { body: { armourValue: 3 }, naturalArmourValue: 4, machineValue: 2 } });
         const armour = armourComputeds(state);
         const body = armour.parts.body;
@@ -321,15 +322,15 @@ describe("Conditions", () => {
         act(() => {
             applyRemote({
                 type: "createItem", path, itemId: "pseudo",
-                init: { enabled: true, entries: { items: { e: { type: "armour_trait_rating", apType: "daemonic", apValue: "+3" } } } },
+                init: { enabled: true, entries: { items: { e: { type: "bonus_ap", apType: "daemonic", apValue: "+3" } } } },
             });
             applyRemote({
                 type: "createItem", path, itemId: "warp", itemPos: pos(0, 0),
                 init: {
                     enabled: true, stacks: 3,
                     entries: { items: {
-                        d: { type: "armour_trait_rating", apType: "daemonic", apValue: "+2" },
-                        m: { type: "armour_trait_rating", apType: "machine", apValue: "+X" },
+                        d: { type: "bonus_ap", apType: "daemonic", apValue: "+2" },
+                        m: { type: "bonus_ap", apType: "machine", apValue: "+X" },
                     }, layouts: { d: pos(0, 0), m: pos(0, 1) } },
                 },
             });
@@ -345,16 +346,56 @@ describe("Conditions", () => {
         act(() => updateSignalAtPath(state, ratingPath, "+.X"));
         expect(field("d", "apValue")!.getAttribute("aria-invalid")).toBe("true");
         expect(field("d", "apValue")!.classList.contains("invalid")).toBe(true);
+        const error = () => item("d").querySelector(".rating-error");
+        expect(error()!.textContent).toBe("Use a rating like 2, +2 or 2/+1. The entry is ignored.");
         expect(body.toughnessSuper.value - armour.toughnessBase.value).toBe(3);
 
-        act(() => updateSignalAtPath(state, ratingPath, "+0.5X▲"));
+        act(() => updateSignalAtPath(state, ratingPath, "4/+2X-8"));
+        expect(error()!.textContent).toBe("At X = 3, the bonus is -2. The entry is ignored.");
+        expect(field("d", "apValue")!.getAttribute("aria-describedby")).toBe(error()!.id);
+        expect(body.toughnessSuper.value - armour.toughnessBase.value).toBe(3);
+
+        act(() => updateSignalAtPath(state, `${path}.warp.stacks`, 5));
+        expect(error()).toBeNull();
+        expect(field("d", "apValue")!.hasAttribute("aria-describedby")).toBe(false);
         expect(field("d", "apValue")!.hasAttribute("aria-invalid")).toBe(false);
         expect(field("d", "apValue")!.classList.contains("invalid")).toBe(false);
-        expect(body.toughnessSuper.value - armour.toughnessBase.value).toBe(5);
+        expect(body.toughnessSuper.value - armour.toughnessBase.value).toBe(7);
 
         act(() => updateSignalAtPath(state, `${path}.warp.enabled`, false));
         expect(body.toughnessSuper.value - armour.toughnessBase.value).toBe(3);
         expect(body.total.value - body.toughnessSuper.value).toBe(7);
+    });
+
+    it("sums Other AP with its manual value, including unsigned bonuses, stacks and penalties", () => {
+        const state = loadSheet({ armour: { otherArmourValue: 4 } });
+        act(() => applyRemote({
+            type: "createItem", path: "conditions.list.items", itemId: "extra",
+            init: { enabled: true, stacks: 3, entries: {
+                items: {
+                    a: { type: "bonus_ap", apType: "other", apValue: "2" },
+                    b: { type: "bonus_ap", apType: "other", apValue: "+2" },
+                    c: { type: "bonus_ap", apType: "other", apValue: "X" },
+                    d: { type: "bonus_ap", apType: "other", apValue: "-1" },
+                },
+                layouts: { a: pos(0, 0), b: pos(0, 1), c: pos(0, 2), d: pos(0, 3) },
+            } },
+        }));
+        const armour = armourComputeds(state);
+        const extraAp = () => armour.parts.body.total.value - armour.toughnessBase.value;
+        rendered = renderBlock(<Conditions />);
+        expect(extraAp()).toBe(10);
+        expect(conditionSummary(state, "extra")).toEqual(["Other AP +2", "Other AP +2", "Other AP +3", "Other AP -1"]);
+        expect(field("d", "apValue")!.hasAttribute("aria-invalid")).toBe(false);
+
+        const categoryPath = "conditions.list.items.extra.entries.items.d.apType";
+        act(() => updateSignalAtPath(state, categoryPath, "natural"));
+        expect(extraAp()).toBe(11);
+        expect(field("d", "apValue")!.getAttribute("aria-invalid")).toBe("true");
+
+        act(() => updateSignalAtPath(state, categoryPath, "other"));
+        expect(extraAp()).toBe(10);
+        expect(field("d", "apValue")!.hasAttribute("aria-invalid")).toBe(false);
     });
 
     it("autocompletes the name field from the conditions collection", () => {

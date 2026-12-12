@@ -2,29 +2,41 @@
 // characteristics, rolls, skills, initiative, movement and armour
 // (kinds/computed.ts reads them). Below the topics: conditions and gear both
 // edit their entries with it.
-import { useRef } from "preact/hooks";
+import { useId, useRef } from "preact/hooks";
 import { useComputed } from "@preact/signals";
 import { nanoid } from "nanoid";
 import { useItemIds } from "../components/useItemIds";
 import { joinPath, usePath, useSheet } from "../components/context";
 import { Checkbox, Select, TextField } from "../components/fields";
-import { valueAt } from "../core/sync";
+import { textAt, valueAt } from "../core/sync";
 import { DeleteButton, DragHandle } from "../components/ItemControls";
 import { ItemGrid } from "../components/ItemGrid";
 import { Scope } from "../components/Scope";
 import { SuggestField, filterGroups, useQueryAtCaret } from "../components/SuggestField";
 import { TextMarks } from "../components/TextMarks";
-import { AP_TYPES, ENTRY_TYPES, ROLL_DOMAINS, ROLL_DOMAIN_MODES, ROLL_DOMAIN_MODES_TITLE, WEAPON_FIELDS, optionValue, type Characteristic } from "../schema/constants";
+import { AP_TYPES, ENTRY_TYPES, ROLL_DOMAINS, ROLL_DOMAIN_MODES, ROLL_DOMAIN_MODES_TITLE, WEAPON_FIELDS, type Characteristic } from "../schema/constants";
 import { THIS_ITEM, WEAPON_GROUPS, WEAPON_KINDS, WEAPON_PROFILES, unknownWeaponWords, weaponNames } from "../modifiers/weaponWords";
 import { anyScope, characteristicSuggestions, insertToken, tokenAt } from "../characteristics/characteristicSuggestions";
 import { characteristicsOf } from "../modifiers/entries";
-import { isTraitRating } from "../modifiers/traitRatings";
+import { stackCount } from "../modifiers/entryValues";
+import { evaluateTraitRating } from "../modifiers/traitRatings";
 import { namesSheetSkill, skillNameGroups } from "../characteristics/skillNames";
 import { t } from "../../i18n";
 
 /** Types whose entry names a characteristic or a skill. */
 const NAMED_TYPES = new Set(["char_bonus", "char_cap", "char_cap_bonus", "char_override", "unnatural_rating", "roll_bonus", "skill_bonus", "weapon_bonus"]);
-const ARMOUR_TRAITS = AP_TYPES.filter(option => optionValue(option) !== "other");
+
+function ratingError(raw: string, stacks: number): string | undefined {
+    if (!raw.trim()) return;
+    const result = evaluateTraitRating(raw, stacks);
+    if (!("error" in result)) return;
+    switch (result.error) {
+        case "syntax": return t("sheet.entries.ratingError.syntax");
+        case "nonFinite": return t("sheet.entries.ratingError.nonFinite", { stacks });
+        case "negativeRating": return t("sheet.entries.ratingError.negativeRating", { stacks, value: result.value });
+        case "negativeBonus": return t("sheet.entries.ratingError.negativeBonus", { stacks, value: result.value });
+    }
+}
 
 function ValueField({ field, label }: { field: string; label: string }) {
     return (
@@ -35,22 +47,19 @@ function ValueField({ field, label }: { field: string; label: string }) {
     );
 }
 
-function RatingField({ field }: { field: "unnaturalBonus" | "apValue" }) {
-    const { state } = useSheet();
-    const raw = String(valueAt(state, joinPath(usePath(), field)) ?? "");
-    const invalid = raw.trim() !== "" && !isTraitRating(raw);
+function RatingField({ field, errorId }: { field: "unnaturalBonus" | "apValue"; errorId?: string }) {
     return (
         <label class="field-stack">
-            <span class="field-label">{t("sheet.entries.rating")}</span>
-            <TextField field={field} class={invalid ? "textlike trait-rating invalid" : "textlike trait-rating"}
+            <span class="field-label">{field === "apValue" ? t("sheet.entries.ap") : t("sheet.entries.rating")}</span>
+            <TextField field={field} class={errorId ? "textlike trait-rating invalid" : "textlike trait-rating"}
                 placeholder={t("sheet.entries.ratingPlaceholder")} title={t("sheet.entries.ratingSyntax")}
-                aria-invalid={invalid || undefined} />
+                aria-invalid={errorId ? true : undefined} aria-describedby={errorId} />
         </label>
     );
 }
 
 /** The value fields of an entry of `type`, in the groups sheet.css lays out. */
-function EntryValues({ type }: { type: string }) {
+function EntryValues({ type, otherAp, errorId }: { type: string; otherAp: boolean; errorId?: string }) {
     switch (type) {
         case "char_bonus":
             return (
@@ -76,7 +85,7 @@ function EntryValues({ type }: { type: string }) {
                 </span>
             );
         case "unnatural_rating":
-            return <span class="entry-field-group"><RatingField field="unnaturalBonus" /></span>;
+            return <span class="entry-field-group"><RatingField field="unnaturalBonus" errorId={errorId} /></span>;
         case "roll_bonus":
             return <span class="value-roll-bonus entry-field-group"><ValueField field="rollBonus" label={t("sheet.entries.char")} /></span>;
         case "skill_bonus":
@@ -107,18 +116,17 @@ function EntryValues({ type }: { type: string }) {
                 </span>
             );
         case "bonus_ap":
-        case "armour_trait_rating": {
-            const isTrait = type === "armour_trait_rating";
             return (
                 <span class="value-bonus-ap entry-field-group">
                     <span class="field-stack">
-                        <span class="field-label">{isTrait ? t("sheet.entries.defensiveTrait") : t("sheet.entries.apType")}</span>
-                        <Select field="apType" class="textlike" options={isTrait ? ARMOUR_TRAITS : AP_TYPES} />
+                        <span class="field-label">{t("sheet.entries.apType")}</span>
+                        <Select field="apType" class="textlike" options={AP_TYPES} />
                     </span>
-                    {isTrait ? <RatingField field="apValue" /> : <ValueField field="apValue" label={t("sheet.entries.ap")} />}
+                    {otherAp
+                        ? <ValueField field="apValue" label={t("sheet.entries.ap")} />
+                        : <RatingField field="apValue" errorId={errorId} />}
                 </span>
             );
-        }
         default:
             return null;
     }
@@ -241,11 +249,16 @@ function SkillNameField({ path }: { path: string }) {
     );
 }
 
-export function ConditionEntry({ itemId }: { itemId: string }) {
+export function ConditionEntry({ itemId, stacksPath }: { itemId: string; stacksPath?: string }) {
     const { state } = useSheet();
+    const errorId = useId();
     const path = joinPath(usePath(), itemId);
-    const type = String(valueAt(state, `${path}.type`) ?? "");
-    const domainMode = type === "roll_bonus" ? String(valueAt(state, `${path}.domainMode`) ?? "") : "";
+    const type = textAt(state, `${path}.type`);
+    const domainMode = type === "roll_bonus" ? textAt(state, `${path}.domainMode`) : "";
+    const otherAp = type === "bonus_ap" && textAt(state, `${path}.apType`) === "other";
+    const ratingField = type === "unnatural_rating" ? "unnaturalBonus" : type === "bonus_ap" && !otherAp ? "apValue" : null;
+    const error = ratingField && ratingError(textAt(state, joinPath(path, ratingField)),
+        stackCount(stacksPath && valueAt(state, stacksPath)));
     return (
         <Scope dataId={itemId} class="condition-entry">
             <Select field="type" class="entry-type" options={ENTRY_TYPES} />
@@ -257,9 +270,10 @@ export function ConditionEntry({ itemId }: { itemId: string }) {
                 </span>
             )}
             {/* A new type gets new inputs rather than the old ones with other data-ids. */}
-            <EntryValues key={type} type={type} />
+            <EntryValues key={type} type={type} otherAp={otherAp} errorId={error ? errorId : undefined} />
             <DragHandle />
             <DeleteButton itemPath={path} />
+            {error && <span class="rating-error" id={errorId}>{error}</span>}
             {type === "roll_bonus" && <RollDomains mode={domainMode} />}
         </Scope>
     );
@@ -269,14 +283,14 @@ export function ConditionEntry({ itemId }: { itemId: string }) {
  * The entries grid of the item at the enclosing path. New entry ids start
  * with `entries-<itemId>`, as the old grid named them.
  */
-export function ConditionEntries({ itemId }: { itemId: string }) {
+export function ConditionEntries({ itemId, stacksPath }: { itemId: string; stacksPath?: string }) {
     return (
         <ItemGrid
             dataId="entries.items"
             class="condition-entries"
             itemClass="condition-entry"
             idPrefix={`entries-${itemId}`}
-            renderItem={id => <ConditionEntry itemId={id} />}
+            renderItem={id => <ConditionEntry itemId={id} stacksPath={stacksPath} />}
         />
     );
 }

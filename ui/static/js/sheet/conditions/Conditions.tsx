@@ -37,7 +37,7 @@ export function ConditionItem({ itemId }: { itemId: string }) {
                 <DeleteButton itemPath={path} />
             </div>
             <div class="collapsible-content">
-                <ConditionEntries itemId={itemId} />
+                <ConditionEntries itemId={itemId} stacksPath={`${path}.stacks`} />
             </div>
         </Scope>
     );

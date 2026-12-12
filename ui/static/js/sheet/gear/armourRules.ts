@@ -125,31 +125,30 @@ function shieldAp(state: SheetSignals, attackPath: string, attack: MeleeAttack, 
 export type ApSource = { name: string | null; apType: string; ap: number };
 
 const AP_CATEGORIES = [
-    { apType: "daemonic", field: "daemonicValue", stacks: false },
-    { apType: "natural", field: "naturalArmourValue", stacks: false },
-    { apType: "machine", field: "machineValue", stacks: false },
-    { apType: "other", field: "otherArmourValue", stacks: true },
+    { apType: "daemonic", field: "daemonicValue" },
+    { apType: "natural", field: "naturalArmourValue" },
+    { apType: "machine", field: "machineValue" },
+    { apType: "other", field: "otherArmourValue" },
 ] as const;
 
 type ApCategory = (typeof AP_CATEGORIES)[number];
 type CategoryAp = { ap: number; sources: ApSource[] };
 
-function categoryAp(state: SheetSignals, { apType, field, stacks }: ApCategory): CategoryAp {
-    const manual: ApSource = { name: null, apType, ap: num(state.armour?.[field]) };
-    const entries: ApSource[] = collectEntries(state, "bonus_ap")
-        .filter(({ entry }) => (entry.apType?.value || "natural") === apType)
-        .map(({ entry, stacks: n, source }) => ({ name: nameOf(source), apType, ap: resolveStackExpr(entry.apValue?.value, n) }));
-    if (stacks) {
+function categoryAp(state: SheetSignals, { apType, field }: ApCategory): CategoryAp {
+    const manual = num(state.armour?.[field]);
+    const entries = collectEntries(state, "bonus_ap", entry => (entry.apType?.value || "natural") === apType);
+    if (apType === "other") {
+        const sources: ApSource[] = entries
+            .map(({ entry, stacks, source }) => ({ name: nameOf(source), apType, ap: resolveStackExpr(entry.apValue?.value, stacks) }));
         return {
-            ap: entries.reduce((sum, s) => sum + s.ap, manual.ap),
-            sources: [...entries, manual].filter(s => s.ap),
+            ap: sources.reduce((sum, source) => sum + source.ap, manual),
+            sources: [...sources, { name: null, apType, ap: manual }].filter(source => source.ap),
         };
     }
-    const ratings = collectEntries(state, "armour_trait_rating")
-        .filter(({ entry }) => entry.apType?.value === apType)
-        .flatMap(({ entry, stacks, source }) => parseTraitRating<string | null>(entry.apValue?.value, stacks, nameOf(source)) ?? []);
-    const bases = [manual, ...entries].map(s => ({ source: s.name, rating: s.ap }));
-    const result = resolveTraitRatings([...bases, ...ratings]);
+
+    const ratings = entries.flatMap(({ entry, stacks, source }) =>
+        parseTraitRating<string | null>(entry.apValue?.value, stacks, nameOf(source)) ?? []);
+    const result = resolveTraitRatings([{ source: null, rating: manual }, ...ratings]);
     return {
         ap: result.total,
         sources: [...(result.base ? [result.base] : []), ...result.bonuses]

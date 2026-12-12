@@ -2,7 +2,7 @@
 // stat block; the values counted as the topics' computeds count them.
 import { AP_TYPES, ROLL_DOMAINS, WEAPON_FIELDS, optionLabel, optionValue } from "../schema/constants";
 import type { SheetSignals } from "../schema/sheet";
-import { isStackExpr, resolveStackExpr } from "../modifiers/entryValues";
+import { isStackExpr, resolveStackExpr, stackCount } from "../modifiers/entryValues";
 import { parseTraitRating } from "../modifiers/traitRatings";
 import { signed } from "../components/format";
 import type { Entry } from "../modifiers/entries";
@@ -38,15 +38,20 @@ export function entrySummary(entry: Entry, stacks: number): string | null {
             return name && parts.length ? `${name} ${parts.join(", ")}` : null;
         }
         case "unnatural_rating":
-        case "armour_trait_rating": {
+        case "bonus_ap": {
             const unnatural = entry.type.value === "unnatural_rating";
+            const apType = entry.apType?.value || "natural";
+            const type = unnatural ? undefined : AP_TYPES.find(o => optionValue(o) === apType);
+            if (type && apType === "other") {
+                const ap = value(entry.apValue);
+                return ap !== 0 ? `${optionLabel(type)} AP ${signed(ap)}` : null;
+            }
             const rating = parseTraitRating(unnatural ? entry.unnaturalBonus?.value : entry.apValue?.value, stacks, null);
             if (!rating) return null;
             const text = [rating.rating, rating.bonus === undefined ? undefined : signed(rating.bonus)]
                 .filter(part => part !== undefined).join("/");
             if (unnatural) return name ? `${name} ${t("sheet.conditions.summary.unnatural", { value: `(${text})` })}` : null;
-            const type = AP_TYPES.find(o => optionValue(o) === entry.apType?.value && optionValue(o) !== "other");
-            return type ? `${optionLabel(type)} (${text})` : null;
+            return type ? `${optionLabel(type)} AP ${text}` : null;
         }
         case "roll_bonus": {
             const bonus = value(entry.rollBonus);
@@ -73,11 +78,6 @@ export function entrySummary(entry: Entry, stacks: number): string | null {
             const bonus = value(entry.movementBonus);
             return bonus !== 0 ? `${t("sheet.terms.stat.movement")} ${signed(bonus)}` : null;
         }
-        case "bonus_ap": {
-            const ap = value(entry.apValue);
-            const type = AP_TYPES.find(o => optionValue(o) === entry.apType?.value);
-            return ap !== 0 ? `${type ? optionLabel(type) : ""} AP ${signed(ap)}`.trim() : null;
-        }
         case "weapon_bonus": {
             const fieldKey = entry.weaponField?.value || "rng";
             const field = WEAPON_FIELDS.find(o => optionValue(o) === fieldKey);
@@ -98,7 +98,7 @@ export function conditionSummary(state: SheetSignals, itemId: string): string[] 
     const cond = state.conditions?.list?.items?.[itemId];
     if (!cond) return [];
     // As buildEntryIndex counts them: no stacks are one.
-    const stacks = parseInt(String(cond.stacks?.value), 10) || 1;
+    const stacks = stackCount(cond.stacks?.value);
     return idsInOrder(state, `conditions.list.items.${itemId}.entries.items`)
         .flatMap(id => entrySummary(cond.entries.items[id], stacks) ?? []);
 }

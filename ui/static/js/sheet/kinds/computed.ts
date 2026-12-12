@@ -7,6 +7,7 @@ import { attachGearComputeds } from "../gear/gearComputeds";
 import { gearItemEntries } from "../gear/gearItem";
 import { attachMagicComputeds } from "../magic/psychic";
 import { setEntryIndex, type Entry, type EntryRef } from "../modifiers/entries";
+import { stackCount } from "../modifiers/entryValues";
 import { attachProfileComputeds } from "../profile/profileComputeds";
 import { stanceEntries } from "../weapons/stanceRules";
 import type { SheetSignals } from "../schema/sheet";
@@ -32,7 +33,7 @@ function buildEntryIndex(state: SheetSignals): Map<string, EntryRef[]> {
 
     const addCondition = (cond: SheetSignals["conditions"]["list"]["items"][string], source: EntryRef["source"]) => {
         if (!cond.enabled?.value) return;
-        const stacks = parseInt(String(cond.stacks?.value), 10) || 1;
+        const stacks = stackCount(cond.stacks?.value);
         for (const entry of Object.values(cond.entries?.items ?? {})) add(entry, stacks, source);
     };
 

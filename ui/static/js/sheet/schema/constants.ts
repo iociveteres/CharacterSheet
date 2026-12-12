@@ -405,7 +405,6 @@ export const ENTRY_TYPES: readonly Option[] = [
     { value: "initiative_bonus", label: t("sheet.schema.entryType.initiativeBonus") },
     { value: "movement_bonus", label: t("sheet.schema.entryType.movementBonus") },
     { value: "bonus_ap", label: t("sheet.schema.entryType.bonusAp") },
-    { value: "armour_trait_rating", label: t("sheet.schema.entryType.armourTraitRating") },
     { value: "weapon_bonus", label: t("sheet.schema.entryType.weaponBonus") },
 ];
 
