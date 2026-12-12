@@ -59,6 +59,32 @@ func readResponse(t *testing.T, conn *websocket.Conn) WSResponse {
 	return resp
 }
 
+func TestFirstReplyWaitsForRegistration(t *testing.T) {
+	server, dial := roomServer(t)
+	// Hold the hub as if it were busy with a broadcast when the client joins.
+	hub := server.NewRoom(1)
+	server.mu.Lock()
+	server.HubMap[1] = hub
+	server.mu.Unlock()
+
+	conn := dial()
+	if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"echo","eventID":"first"}`)); err != nil {
+		go hub.Run()
+		t.Fatal(err)
+	}
+	select {
+	case <-hub.direct:
+		go hub.Run()
+		t.Fatal("reply queued before the hub registered its recipient")
+	case <-time.After(50 * time.Millisecond):
+	}
+
+	go hub.Run()
+	if resp := readResponse(t, conn); resp.EventID != "first" || resp.Code != "validation" {
+		t.Fatalf("unexpected first reply: %+v", resp)
+	}
+}
+
 // A long description is sent in one change message; the connection must take it.
 func TestReadPumpTakesLargeMessages(t *testing.T) {
 	_, dial := roomServer(t)

@@ -31,9 +31,9 @@ func TestHubCountsEvictedClientsOffline(t *testing.T) {
 			hub := NewServer(&Dependencies{InfoLog: quiet, ErrorLog: quiet}).newHub()
 			go hub.Run()
 
-			full := &Client{hub: hub, send: make(chan []byte, 1), userID: 1}
+			full := &Client{hub: hub, registered: make(chan struct{}), send: make(chan []byte, 1), userID: 1}
 			full.send <- []byte("queued")
-			other := &Client{hub: hub, send: make(chan []byte, 16), userID: 2}
+			other := &Client{hub: hub, registered: make(chan struct{}), send: make(chan []byte, 16), userID: 2}
 			hub.register <- full
 			hub.register <- other
 			waitOnline(t, hub, 2)

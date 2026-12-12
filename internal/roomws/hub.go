@@ -90,6 +90,7 @@ func (h *Hub) step() (running bool) {
 	case client := <-h.register:
 		h.clients[client] = true
 		h.onlineCount.Add(1)
+		close(client.registered)
 
 	case client := <-h.unregister:
 		// A client dropped for a full buffer or a kick is already gone.
