@@ -66,7 +66,7 @@ export function AttackRoll({ path, open, close, columns, block, class: cls }: At
         void rolls.versus(total.peek(), rollBonusSuccesses(state, test.peek()), attackRollLabel(state, path, columns, block, tab.peek()));
         close();
     };
-    const classes = cls ? `roll-dropdown ${cls}` : "roll-dropdown";
+    const classes = `roll-dropdown attack-roll${cls ? ` ${cls}` : ""}`;
     return (
         <Scope dataId="roll" class={open ? `${classes} visible` : classes}>
             {columns.map(column => <RadioColumn key={column.key} column={column} />)}
