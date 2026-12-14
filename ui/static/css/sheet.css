@@ -1879,14 +1879,13 @@ label {
     gap: 3px;
 }
 
-/* The stat block takes the columns and places the dropdown itself. */
 /*
  * As wide as its options at full length, at the right edge of the attack and
  * over the left column of the sheet; never wider than twice the attack, which
  * the left column always has room for.
  */
-.ranged-attack .roll-dropdown,
-.melee-attack .roll-dropdown {
+.ranged-attack .attack-roll,
+.melee-attack .attack-roll {
     left: auto;
     right: 0;
     width: max-content;
@@ -1894,12 +1893,12 @@ label {
 }
 
 /* Placed and sized by the stat block (StatBlock.tsx). */
-.stat-ranged .roll-dropdown {
+.stat-ranged .attack-roll {
     left: -60%;
     right: 10%;
 }
 
-.stat-melee .roll-dropdown {
+.stat-melee .attack-roll {
     left: -65%;
     right: 5%;
 }
@@ -1910,7 +1909,7 @@ label {
  * the long ones with an ellipsis. The extras keep their width, the total takes
  * what is left.
  */
-:is(.ranged-attack, .stat-ranged, .melee-attack, .stat-melee) .roll-dropdown.visible {
+.roll-dropdown.attack-roll.visible {
     display: grid;
     grid-template-columns: repeat(4, minmax(7em, max-content)) auto auto minmax(max-content, 1fr);
 }
