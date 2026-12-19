@@ -990,14 +990,7 @@ label {
         position: relative;
     }
 
-    .infamy-block {
-        align-self: flex-start;
-
-        .layout-row {
-            justify-content: center;
-        }
-    }
-
+    .infamy-block,
     .fatigue-block {
         align-self: flex-start;
 
@@ -1006,6 +999,17 @@ label {
             justify-content: center;
         }
 
+        input.short-input {
+            margin-inline: 0;
+        }
+    }
+
+    /* With English labels the two rows can use up all of space-around. */
+    .infamy-block {
+        margin-right: 8px;
+    }
+
+    .fatigue-block {
         .layout-column {
             gap: 4px;
         }
@@ -1379,6 +1383,12 @@ label {
         grid-template-rows: auto auto;
         gap: 4px 8px;
         margin-bottom: 4px;
+
+        /* Use the existing gap so the armour column doesn't take space from the weapon rows. */
+        .short-input:not(:read-only) {
+            width: calc(2.5rem + 10px);
+            margin-inline: 0;
+        }
 
         .wounds-left,
         .wounds-right {
@@ -2218,6 +2228,22 @@ select.quality-select:hover {
 
 .gear-item .split-header input.short {
     width: 3.4em;
+}
+
+.gear-item .split-header input.gear-quantity {
+    flex: none;
+    width: 45px;
+    height: 22px;
+    padding: 0;
+    text-align: center;
+
+    &::-webkit-inner-spin-button {
+        height: 20px;
+    }
+
+    @supports (-moz-appearance: none) {
+        width: 48px;
+    }
 }
 
 /* How much of the 🗲 goes to Fatigue, set apart from the price it is part of. */
@@ -3792,6 +3818,7 @@ label:has(> .pr-cap-warning) {
         flex: 1 1 0;
         width: 0;
         min-width: 0;
+        text-overflow: ellipsis;
     }
 }
 
@@ -4447,7 +4474,7 @@ label:has(> .pr-cap-warning) {
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    width: 23rem;
+    width: 29rem;
 
     .item-grid.movement-modes .layout-column {
         gap: 8px;
@@ -4482,6 +4509,7 @@ label:has(> .pr-cap-warning) {
     /* Under the name and SPD, the multipliers of the four distances. */
     .movement-mults {
         display: flex;
+        flex-wrap: wrap;
         justify-content: center;
         gap: 8px;
     }
@@ -4773,14 +4801,48 @@ input.custom-radio:checked {
 }
 
 input[type="number"] {
-    -moz-appearance: textfield;
     appearance: textfield;
+    color-scheme: var(--sheet-color-scheme, light);
 }
 
-input[type="number"]:not(.textlike, .uneditable):hover,
-input[type="number"]:not(.textlike, .uneditable):focus {
-    -moz-appearance: auto;
+input[type="number"]:is(.textlike, .uneditable, :read-only, :disabled, [data-long-number])::-webkit-inner-spin-button {
+    appearance: none;
+}
+
+/* Keep the units column fixed across hover and focus, even in compact roll dropdowns. */
+:is(#navigation-tabs, .controls-block, .stat-block) input[type="number"]:not(.textlike, .uneditable, :read-only, :disabled) {
+    --spinner-width: 15px;
+    min-width: calc(round(up, 4ch, 1px) + var(--spinner-width) + 2px);
+    box-sizing: border-box;
+    font-variant-numeric: tabular-nums;
+    padding-inline: 0;
+    text-align: right;
     appearance: auto;
+
+    &::-webkit-inner-spin-button {
+        margin: 0;
+        opacity: 0;
+    }
+
+    &:is(:hover, :focus)::-webkit-inner-spin-button {
+        opacity: 1;
+    }
+
+    /* Firefox always paints the spinner. Reserve its width while hidden. */
+    @supports (-moz-appearance: none) {
+        --spinner-width: 18px;
+
+        &:not(:hover, :focus) {
+            appearance: textfield;
+            padding-right: var(--spinner-width);
+        }
+    }
+
+    &[data-long-number] {
+        appearance: textfield;
+        padding-inline: 0;
+        text-align: center;
+    }
 }
 
 .rollable {
@@ -4836,6 +4898,21 @@ label.rollable {
     overflow-y: auto;
     font-size: 12px;
 
+    &:not(.suggestions) {
+        box-sizing: border-box;
+        box-shadow: 0 4px 12px rgb(0 0 0 / 24%);
+
+        .autocomplete-option:is(.active, :hover) {
+            background: var(--button-bg-subtle-hover);
+            box-shadow: inset 3px 0 var(--accent);
+
+            .ac-name {
+                color: var(--accent);
+                font-weight: bold;
+            }
+        }
+    }
+
     /* A SuggestField's list: short options, many of them. */
     &.suggestions .autocomplete-option {
         padding: 3px 10px;
@@ -4873,12 +4950,11 @@ label.rollable {
         }
 
         .ac-name {
-            font-size: 13px;
+            font-size: 14px;
             color: var(--text);
-            font-weight: 500;
-            /* Its whole width while the type gives way; cut only once that is gone. */
-            flex: 1 0 auto;
-            max-width: 100%;
+            font-weight: 400;
+            flex: 1 1 0;
+            min-width: 0;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -4893,6 +4969,8 @@ label.rollable {
         }
 
         .ac-type {
+            max-width: 31%;
+            font-size: 11px;
             flex: 0 1 auto;
             min-width: 0;
             white-space: nowrap;
@@ -4904,6 +4982,9 @@ label.rollable {
         }
 
         .ac-cost {
+            white-space: nowrap;
+            flex: none;
+            font-size: 13px;
             color: var(--text);
             font-weight: 600;
         }

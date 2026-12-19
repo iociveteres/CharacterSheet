@@ -13,6 +13,8 @@ interface InputDropdownProps {
     class?: string;
     /** At least as wide as the field instead of as wide: short fields with longer options. */
     grow?: boolean;
+    /** Match the width and left edge of the closest enclosing row. */
+    rowSelector?: string;
     children: ComponentChildren;
 }
 
@@ -21,7 +23,7 @@ interface InputDropdownProps {
  * .autocomplete-anchor next to the field: the list shares the field's
  * offsetParent and is placed by the field's offsets.
  */
-export function InputDropdown({ inputRef, onClose, active, class: cls, grow = false, children }: InputDropdownProps) {
+export function InputDropdown({ inputRef, onClose, active, class: cls, grow = false, rowSelector, children }: InputDropdownProps) {
     const ref = useRef<HTMLDivElement>(null);
     const closeRef = useRef(onClose);
     closeRef.current = onClose;
@@ -30,14 +32,19 @@ export function InputDropdown({ inputRef, onClose, active, class: cls, grow = fa
         const el = ref.current;
         const input = inputRef.current;
         if (!el || !input) return;
+        const row = rowSelector && input.closest(rowSelector);
         const place = () => {
+            const bounds = row ? row.getBoundingClientRect() : null;
+            // The input's offset parent can be the narrow toggle, inside the row.
+            const shift = bounds ? bounds.left - input.getBoundingClientRect().left : 0;
             el.style.top = `${input.offsetTop + input.offsetHeight}px`;
-            el.style.left = `${input.offsetLeft}px`;
-            el.style[grow ? "minWidth" : "width"] = `${input.offsetWidth}px`;
+            el.style.left = `${input.offsetLeft + shift}px`;
+            el.style[grow ? "minWidth" : "width"] = `${bounds?.width ?? input.offsetWidth}px`;
         };
         place();
         const observer = new ResizeObserver(place);
         observer.observe(input);
+        if (row) observer.observe(row);
         return () => observer.disconnect();
     }, []);
 

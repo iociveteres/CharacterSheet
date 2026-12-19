@@ -495,6 +495,7 @@ export interface I18nParams {
     "sheet.gear.quality.weapon.best": {};
     "sheet.gear.quality.weapon.good": {};
     "sheet.gear.quality.weapon.poor": {};
+    "sheet.gear.quantity": {};
     "sheet.gear.weightMods": { "weight": string | number };
     "sheet.kinds.attacks": {};
     "sheet.kinds.rangedAttacksSettings": {};

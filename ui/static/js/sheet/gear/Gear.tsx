@@ -14,12 +14,12 @@ import { Scope } from "../components/Scope";
 import { TotalOrOwn } from "../components/TotalOrOwn";
 import { AutocompleteField } from "../components/AutocompleteField";
 import { GEAR_TYPES, QUALITIES } from "../schema/constants";
-import type { SheetSignals } from "../schema/sheet";
+import { newItemOf } from "../schema/newItem";
+import { gearItem, type GearItem, type SheetSignals } from "../schema/sheet";
 import { gearApTotal, type GearLocation } from "./armourRules";
 import { gearMods, gearWeight } from "./gearItem";
 import { enchantmentsOf } from "./enchantmentRules";
 import { capacityTitle, hasMaterial } from "./materialRules";
-import type { GearItem } from "../schema/sheet";
 import { qualityTitle } from "./quality";
 import { resolvePath, valueAt } from "../core/sync";
 import { AddConditionButton, ItemEntries } from "../entries/ConditionEntries";
@@ -111,6 +111,20 @@ function GearWeight({ path }: { path: string }) {
     );
 }
 
+function GearQuantity({ item, path }: { item: GearItem; path: string }) {
+    const { actions } = useSheet();
+    const label = t("sheet.gear.quantity");
+    const title = useComputed(() => `${label}: ${item.quantity.value}`);
+    return (
+        <NumberField field="quantity" class="short gear-quantity" min={0} step={1} inputMode="numeric"
+            aria-label={label} title={title}
+            onEdit={n => {
+                if (n !== null && n >= 0 && Number.isSafeInteger(n)) actions.change(`${path}.quantity`, n);
+            }}
+            onBlur={e => { e.currentTarget.value = String(item.quantity.peek()); }} />
+    );
+}
+
 // Like the old items: they start collapsed without a description.
 const startsCollapsedWithout = (state: SheetSignals, path: string) => () => !hasText(state, `${path}.description`);
 const hasEntries = (state: SheetSignals, path: string) =>
@@ -178,8 +192,10 @@ function GearItemView({ itemId, useAttacks }: { itemId: string; useAttacks: UseW
     return (
         <Scope dataId={itemId} class={collapsed ? "gear-item item-with-description collapsed" : "gear-item item-with-description"} elRef={elRef}>
             <div class="split-header">
+                <GearQuantity item={item} path={path} />
                 <ToggleField onToggle={toggle}>
-                    <AutocompleteField field="name" class="long" itemPath={path} collection="gear" />
+                    <AutocompleteField field="name" class="long" itemPath={path} collection="gear"
+                        base={() => ({ ...newItemOf(gearItem), quantity: item.quantity.peek() })} />
                 </ToggleField>
                 <Select field="quality" options={QUALITIES} class="quality-select" title={qualityHint} />
                 <label>

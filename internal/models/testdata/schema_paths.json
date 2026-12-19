@@ -328,6 +328,7 @@
   "gear.list.items.*.material.weightFactor",
   "gear.list.items.*.name",
   "gear.list.items.*.quality",
+  "gear.list.items.*.quantity",
   "gear.list.items.*.weapon.mods.items.*.description",
   "gear.list.items.*.weapon.mods.items.*.entries.items.*.ablativeWounds",
   "gear.list.items.*.weapon.mods.items.*.entries.items.*.apType",

@@ -508,6 +508,10 @@ export interface Gear {
 export interface GearItem {
   name: string;
   /**
+   * Older imports omit quantity (one), while zero keeps an empty stack.
+   */
+  quantity?: number /* uint */;
+  /**
    * Poor, Common, Good or Best, as CyberneticImplant's.
    */
   quality?: string;

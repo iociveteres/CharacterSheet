@@ -237,6 +237,7 @@ export const gearWeaponMod = group({
 
 export const gearItem = group({
     name: text(),
+    quantity: number(1),
     quality: select(QUALITIES, "Common"),
     weight: number(),
     gearType: select(GEAR_TYPES, ""),

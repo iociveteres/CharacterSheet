@@ -417,6 +417,52 @@ func TestWithArmourModsLeavesCurrentSheetsAsTheyAre(t *testing.T) {
 	}
 }
 
+func TestGearQuantityImport(t *testing.T) {
+	const file = `{"gear":{"list":{"items":{"old":{},"empty":{"quantity":0},"many":{"quantity":120}}}}}`
+	_, raw, ok := sheetFromFile(KindBlackCrusade, json.RawMessage(file))
+	assert.Equal(t, ok, true)
+	var sheet CharacterSheetContent
+	assert.NilError(t, json.Unmarshal(raw, &sheet))
+	items := sheet.Gear.List.Items
+	// Missing quantities use the client's default, including after a Go round trip.
+	assert.Equal(t, items["old"].Quantity == nil, true)
+	assert.Equal(t, *items["empty"].Quantity, uint(0))
+	assert.Equal(t, *items["many"].Quantity, uint(120))
+}
+
+func TestGearQuantityMigration(t *testing.T) {
+	if testing.Short() {
+		t.Skip("models: skipping integration test")
+	}
+	ctx := context.Background()
+	tx, err := newTestDB(t).Begin(ctx)
+	assert.NilError(t, err)
+	defer tx.Rollback(ctx)
+	_, err = tx.Exec(ctx, `
+		CREATE TEMP TABLE character_sheets (id int PRIMARY KEY, content jsonb, version int, updated_at timestamp DEFAULT '2000-01-01');
+		INSERT INTO character_sheets (id, content, version) VALUES
+			(1, '{"gear":{"list":{"items":{"old":{"weight":2},"empty":{"quantity":0}}}}}', 5),
+			(2, '{"gear":{"list":{"items":null}}}', 5),
+			(3, '{"gear":{"list":{"items":{}}}}', 5);`)
+	assert.NilError(t, err)
+	for _, direction := range []string{"up", "down"} {
+		sql, err := os.ReadFile("../../migrations/000064_gear_quantity." + direction + ".sql")
+		assert.NilError(t, err)
+		result, err := tx.Exec(ctx, string(sql))
+		assert.NilError(t, err)
+		assert.Equal(t, result.RowsAffected(), int64(1))
+		want, version := `{"old":{"weight":2,"quantity":1},"empty":{"quantity":0}}`, 6
+		if direction == "down" {
+			want, version = `{"old":{"weight":2},"empty":{}}`, 7
+		}
+		var same bool
+		err = tx.QueryRow(ctx, `SELECT content #> '{gear,list,items}' = $1::jsonb
+			AND version = $2 AND updated_at = '2000-01-01' FROM character_sheets WHERE id = 1`, want, version).Scan(&same)
+		assert.NilError(t, err)
+		assert.Equal(t, same, true)
+	}
+}
+
 func TestMigration42DoesWhatImportDoes(t *testing.T) {
 	if testing.Short() {
 		t.Skip("models: skipping integration test")
