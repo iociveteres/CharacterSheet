@@ -31,7 +31,7 @@ describe("numeric fields", () => {
         expect(await layout()).toEqual(before);
     });
 
-    it("syncs Clip as text across native steps, manual edits and a reload", async () => {
+    it("syncs Clip as text across arrow steps, manual edits and a reload", async () => {
         const { a, b } = t;
         const attack = await addItem(a, await showGrid(a, grid("rangedAttacks")));
         const path = `${attack}.clipCur`;
@@ -40,19 +40,37 @@ describe("numeric fields", () => {
         await a.write(path, "11");
         await b.expectValue(path, "11");
         const clip = await a.el(path);
-        const spinner = await a.el({ path: attack, sel: ".clip-spinner" });
-        const box = (await spinner.boundingBox())!;
-        await spinner.click({ position: { x: box.width - 7, y: box.height / 4 } });
+        const capacity = await a.el(`${attack}.clipMax`);
+        const width = () => clip.evaluate(el => el.getBoundingClientRect().width);
+        const before = await width();
+        const up = await a.el({ path: attack, sel: 'button[aria-label="Increase remaining ammunition"]' });
+        expect(await a.count({ path: attack, sel: ".clip-amount input" })).toBe(1);
+        await up.click();
         await b.expectValue(path, "12");
         expect(await clip.evaluate(el => el.matches(":focus"))).toBe(true);
-        await a.page.keyboard.press("End");
+        for (const key of ["Tab", "Enter"]) {
+            await clip.press(key);
+            await expect.poll(() => capacity.evaluate(el => el.matches(":focus")), { message: key }).toBe(true);
+        }
+        await up.hover();
+        await a.page.mouse.down();
+        try {
+            await expect.poll(async () => Number(await clip.inputValue())).toBeGreaterThan(13);
+            await a.page.keyboard.press("Tab");
+        } finally {
+            await a.page.mouse.up();
+        }
+        expect(await capacity.evaluate(el => el.matches(":focus"))).toBe(true);
+        const held = await clip.inputValue();
+        await b.expectValue(path, held);
+        await clip.fill("11");
+        await up.click();
         await a.page.keyboard.type("+1");
         await b.expectValue(path, "12+1");
-        expect(await b.count({ path: attack, sel: ".clip-spinner" })).toBe(0);
+        expect(await width()).toBe(before);
+        expect(await b.count({ path: attack, sel: ".clip-amount button" })).toBe(0);
         await clip.press("ArrowDown");
         await a.expectValue(path, "12+1");
-        await clip.press("Tab");
-        expect(await (await a.el(`${attack}.clipMax`)).evaluate(el => el.matches(":focus"))).toBe(true);
         await a.reload();
         await a.openNavTab("combat");
         await a.expectValue(path, "12+1");

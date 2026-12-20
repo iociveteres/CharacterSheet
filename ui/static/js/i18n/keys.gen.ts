@@ -1340,6 +1340,8 @@ export interface I18nParams {
     "sheet.weapons.addedByGrip": { "grip": string | number };
     "sheet.weapons.balanceLimit": {};
     "sheet.weapons.balanceToggle": {};
+    "sheet.weapons.clip.decrease": {};
+    "sheet.weapons.clip.increase": {};
     "sheet.weapons.condition": {};
     "sheet.weapons.field.copyTitle": {};
     "sheet.weapons.field.damageHint": {};

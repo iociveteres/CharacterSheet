@@ -4838,8 +4838,6 @@ input[type="number"]:is(.textlike, .uneditable, :read-only, :disabled, [data-lon
     }
 }
 
-/* Only the native spinner overlays the text field. Keep its hit area in place even
-   at rest: Chromium needs the first mouse move to reach the spinner before a click. */
 .clip-amount {
     position: relative;
     display: inline-flex;
@@ -4861,28 +4859,44 @@ input[type="number"]:is(.textlike, .uneditable, :read-only, :disabled, [data-lon
         }
     }
 
-    & > input.clip-spinner[type="number"] {
+    & > .clip-spinner {
+        display: grid;
+
         @media not (pointer: fine) {
             display: none;
         }
 
         position: absolute;
-        inset: 1px;
-        width: calc(100% - 2px);
-        height: calc(100% - 2px);
-        padding: 0;
-        border: 0;
-        appearance: auto;
-        clip-path: inset(0 0 0 calc(100% - var(--spinner-width)));
+        inset: 1px 1px 1px auto;
+        width: var(--spinner-width);
+        grid-template-rows: 1fr 1fr;
         opacity: 0;
 
-        &::-webkit-inner-spin-button {
-            margin: 0;
-            opacity: 1;
+        button {
+            display: grid;
+            place-items: center;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: var(--text-secondary);
+
+            &:hover {
+                background: var(--button-bg-subtle-hover);
+            }
+
+            &::before {
+                content: "";
+                border-inline: 4px solid transparent;
+                border-bottom: 4px solid currentColor;
+            }
+
+            &:last-child::before {
+                transform: rotate(180deg);
+            }
         }
     }
 
-    &:is(:hover, :focus-within) > input.clip-spinner {
+    &:is(:hover, :focus-within) > .clip-spinner {
         opacity: 1;
     }
 }
