@@ -121,7 +121,7 @@ function RangedAttack({ itemId }: { itemId: string }) {
 
     return (
         <Scope dataId={itemId} class={collapsed ? "ranged-attack item-with-description collapsed" : "ranged-attack item-with-description"} elRef={elRef}>
-            <div class="layout-row split-header dropdown-parent">
+            <div class="layout-row split-header dropdown-parent" data-autocomplete-row>
                 <div class="layout-row name">
                     <RollToggleLabel open={dropdown.open} onToggle={dropdown.toggle} />
                     <ToggleField onToggle={toggle}>
@@ -323,7 +323,7 @@ function MeleeAttack({ itemId }: { itemId: string }) {
 
     return (
         <Scope dataId={itemId} class={collapsed ? "melee-attack item-with-description collapsed" : "melee-attack item-with-description"} elRef={elRef}>
-            <div class="layout-row split-header dropdown-parent">
+            <div class="layout-row split-header dropdown-parent" data-autocomplete-row>
                 <div class="layout-row name">
                     <RollToggleLabel open={dropdown.open} onToggle={dropdown.toggle} />
                     <ToggleField onToggle={toggle}>

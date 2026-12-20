@@ -685,7 +685,7 @@ function AddCondition() {
     };
 
     return (
-        <div class="stat-add-condition">
+        <div class="stat-add-condition" data-autocomplete-row>
             <input type="text" ref={inputRef} placeholder={t("sheet.statblock.addCondition")} onKeyDown={onKeyDown} />
             {autocomplete && <AutocompleteDropdown autocomplete={autocomplete} inputRef={inputRef} renderOption={nameOption} onPick={pick} />}
         </div>

@@ -191,7 +191,7 @@ function GearItemView({ itemId, useAttacks }: { itemId: string; useAttacks: UseW
 
     return (
         <Scope dataId={itemId} class={collapsed ? "gear-item item-with-description collapsed" : "gear-item item-with-description"} elRef={elRef}>
-            <div class="split-header">
+            <div class="split-header" data-autocomplete-row>
                 <GearQuantity item={item} path={path} />
                 <ToggleField onToggle={toggle}>
                     <AutocompleteField field="name" class="long" itemPath={path} collection="gear"
@@ -253,7 +253,7 @@ function CyberneticImplant({ itemId }: { itemId: string }) {
 
     return (
         <Scope dataId={itemId} class={collapsed ? "item-with-description collapsed" : "item-with-description"} elRef={elRef}>
-            <div class="split-header">
+            <div class="split-header" data-autocomplete-row>
                 <ToggleField onToggle={toggle}>
                     <AutocompleteField field="name" itemPath={path} collection="cybernetics" />
                 </ToggleField>

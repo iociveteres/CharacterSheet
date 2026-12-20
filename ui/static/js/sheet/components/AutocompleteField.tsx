@@ -150,7 +150,7 @@ export function AutocompleteDropdown({ autocomplete, inputRef, renderOption, onP
         <span class="autocomplete-anchor">
             {s && (
                 <InputDropdown inputRef={inputRef} active={s.active} onClose={() => autocomplete.close(inputRef.current ?? undefined)}
-                    rowSelector=".split-header, .material-row, .mod-header, .mod-add, .stat-add-condition">
+                    rowSelector="[data-autocomplete-row]">
                     {s.results.map((r, i) => {
                         const group = s.results.some(o => o[LOCAL]) ? String(r[LOCAL] ?? t("sheet.components.rulebook")) : "";
                         const heading = group && (i === 0 || group !== String(s.results[i - 1][LOCAL] ?? t("sheet.components.rulebook")));
