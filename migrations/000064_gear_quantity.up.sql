@@ -8,6 +8,8 @@ WITH updated AS (
     FROM character_sheets
     WHERE jsonb_typeof(content #> '{gear,list,items}') = 'object'
       AND content #> '{gear,list,items}' <> '{}'::jsonb
+    -- The app can still edit the sheet during deploy. Build the replacement from the locked row.
+    FOR NO KEY UPDATE
 )
 UPDATE character_sheets AS s
 SET content = updated.content, version = s.version + 1
