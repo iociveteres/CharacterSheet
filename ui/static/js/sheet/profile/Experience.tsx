@@ -114,7 +114,7 @@ function ExperienceItem({ itemId }: { itemId: string }) {
 
     return (
         <Scope dataId={itemId} class={collapsed ? "experience-item item-with-description collapsed" : "experience-item item-with-description"} elRef={elRef}>
-            <div class="split-header">
+            <div class="split-header" data-autocomplete-row>
                 <ToggleField onToggle={toggle}>
                     <AutocompleteField field="name" class="long" itemPath={path} collection="advancements" renderOption={advancementOption} />
                 </ToggleField>

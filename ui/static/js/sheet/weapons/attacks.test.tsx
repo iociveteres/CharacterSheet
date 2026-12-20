@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "preact/test-utils";
-import type { Signal } from "@preact/signals-core";
+import { signal, type Signal } from "@preact/signals-core";
 import Sortable from "sortablejs";
 import { applyRemote, conditionOf, flush, getDataPath, loadState, pickSuggestion, recordingActions, recordingAutocomplete, renderBlock, rollOf, teardownSheet, testState, type Rendered } from "../components/testUtils";
 import { attachComputeds } from "../kinds/computed";
@@ -79,6 +79,7 @@ beforeEach(() => {
 
 afterEach(() => {
     rendered?.unmount();
+    vi.useRealTimers();
     rendered = null;
     teardownSheet();
     vi.restoreAllMocks();
@@ -100,6 +101,105 @@ function capture(type: "sheet:rollVersus" | "sheet:rollExact", run: () => void):
 }
 
 describe("RangedAttacks", () => {
+    it("steps the current clip as text, leaving expressions and capacity alone", () => {
+        const path = "rangedAttacks.list.items.r1.clipCur";
+        const actions = recordingActions();
+        rendered = show(<RangedAttacks />, { actions });
+        const clip = $('[data-id="r1"] [data-id="clipCur"]');
+        const capacity = $('[data-id="r1"] [data-id="clipMax"]');
+        const arrows = () => item("r1").querySelectorAll<HTMLButtonElement>(".clip-amount button");
+        const press = (key: string) => act(() => {
+            clip.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+        });
+        const remote = (change: string) => act(() => applyRemote({ type: "change", path, change }));
+        expect(clip.type).toBe("text");
+        for (const literal of ["", "∞", "12+1", "2.5", "-1", "1e2", " 12 ", "9007199254740992"]) {
+            remote(literal);
+            expect(arrows()).toHaveLength(0);
+            press("ArrowDown");
+            expect(clip.value).toBe(literal);
+        }
+        remote("0");
+        act(() => arrows()[1].click());
+        press("ArrowDown");
+        expect(actions.scheduled).toHaveLength(0);
+        remote("0099");
+        expect(clip.value).toBe("0099");
+        expect(item("r1").querySelectorAll(".clip-amount input")).toHaveLength(1);
+        expect(arrows()).toHaveLength(2);
+        for (const button of arrows()) expect(button.tabIndex).toBe(-1);
+        press("ArrowUp");
+        expect(clip.value).toBe("100");
+        expect(actions.scheduled.at(-1)).toEqual([{ type: "change", path, change: "100" }, path]);
+        remote("10000");
+        expect(arrows()).toHaveLength(0);
+        press("ArrowDown");
+        expect(clip.value).toBe("9999");
+        act(() => arrows()[0].click());
+        expect(clip.value).toBe("10000");
+        expect(arrows()).toHaveLength(0);
+        expect(capacity.value).toBe("");
+    });
+
+    it("repeats from the latest clip and stops on release, exit, cancellation or loss of focus", () => {
+        vi.useFakeTimers();
+        const path = "rangedAttacks.list.items.r1.clipCur";
+        const editable = signal(true);
+        const actions = recordingActions();
+        rendered = show(<RangedAttacks />, { actions, editable });
+        const clip = $('[data-id="r1"] [data-id="clipCur"]');
+        const remote = (change: string) => act(() => applyRemote({ type: "change", path, change }));
+        const press = () => {
+            const up = $<HTMLButtonElement>('[data-id="r1"] .clip-amount button');
+            act(() => { up.dispatchEvent(new PointerEvent("pointerdown", { isPrimary: true, button: 0 })); });
+            return up;
+        };
+        const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+        remote("10");
+        const up = press();
+        expect(clip.value).toBe("11");
+        wait(300);
+        expect(clip.value).toBe("11");
+        remote("20");
+        wait(100);
+        expect(clip.value).toBe("21");
+        wait(60);
+        expect(clip.value).toBe("22");
+        act(() => {
+            up.dispatchEvent(new PointerEvent("pointerup"));
+            up.dispatchEvent(new MouseEvent("click", { detail: 1 }));
+        });
+        wait(500);
+        expect(clip.value).toBe("22");
+
+        for (const event of ["pointerleave", "pointercancel", "lostpointercapture", "blur"]) {
+            const button = press();
+            const count = actions.scheduled.length;
+            act(() => { (event === "blur" ? clip : button).dispatchEvent(new Event(event)); });
+            wait(500);
+            expect(actions.scheduled.length, event).toBe(count);
+        }
+        press();
+        remote("∞");
+        wait(500);
+        expect(clip.value).toBe("∞");
+        remote("7");
+        press();
+        act(() => { editable.value = false; });
+        wait(500);
+        expect(clip.value).toBe("8");
+        expect(clip.readOnly).toBe(true);
+        expect(item("r1").querySelector(".clip-amount button")).toBeNull();
+
+        act(() => { editable.value = true; });
+        press();
+        const count = actions.scheduled.length;
+        rendered.unmount();
+        rendered = null;
+        wait(500);
+        expect(actions.scheduled).toHaveLength(count);
+    });
+
     it("renders the attack and its roll at their state paths", () => {
         const warn = vi.spyOn(console, "warn");
         rendered = show(<RangedAttacks />);

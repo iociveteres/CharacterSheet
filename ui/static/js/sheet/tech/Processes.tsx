@@ -59,6 +59,7 @@ export function PriceColumn({ path, traits, process, asFatigue }: {
                     {paid && price.energy > 0 && (
                         <label class="sustain-option price-fatigue" title={t("sheet.tech.price.asFatigueTitle")}>
                             <input type="number" class="short" data-id="energyAsFatigue" min={0} max={price.energy} value={asFatigue.value}
+                                data-long-number={asFatigue.value >= 10_000 ? "" : undefined}
                                 onInput={e => { asFatigue.value = Math.min(price.energy, Math.max(0, parseInt(e.currentTarget.value, 10) || 0)); }} />
                             {t("sheet.tech.price.asFatigue")}
                         </label>

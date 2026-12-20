@@ -94,7 +94,7 @@ function Power({ sort, itemId, newPower }: { sort: PowerSort; itemId: string; ne
 
     return (
         <Scope dataId={itemId} class={collapsed ? `${itemClass} item-with-description collapsed` : `${itemClass} item-with-description`} elRef={elRef}>
-            <div class="split-header dropdown-parent">
+            <div class="split-header dropdown-parent" data-autocomplete-row>
                 <div class="layout-row name">
                     {Lead && <Lead path={path} />}
                     <RollToggleLabel open={dropdown.open} onToggle={dropdown.toggle} />

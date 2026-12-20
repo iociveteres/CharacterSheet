@@ -18,6 +18,7 @@ import {
 } from "../schema/constants";
 import { ModdedField } from "../rolls/ModdedField";
 import { RangeField } from "./Range";
+import { ClipField } from "./Clip";
 import { ReloadField } from "./Reload";
 import { GripRow, MeleeRangeField } from "./Grips";
 import { AttackLinkMark, ItemProperties, SpecialField, damageRollLabel, useInGear, useLinkMark } from "./ItemLink";
@@ -120,7 +121,7 @@ function RangedAttack({ itemId }: { itemId: string }) {
 
     return (
         <Scope dataId={itemId} class={collapsed ? "ranged-attack item-with-description collapsed" : "ranged-attack item-with-description"} elRef={elRef}>
-            <div class="layout-row split-header dropdown-parent">
+            <div class="layout-row split-header dropdown-parent" data-autocomplete-row>
                 <div class="layout-row name">
                     <RollToggleLabel open={dropdown.open} onToggle={dropdown.toggle} />
                     <ToggleField onToggle={toggle}>
@@ -149,7 +150,7 @@ function RangedAttack({ itemId }: { itemId: string }) {
                     <TextField field="rofLong" class="shorter-input" />
                 </Row>
                 <Row cls="clip" label={`${t("sheet.termsArms.weaponField.clip.short")}:`}>
-                    <TextField field="clipCur" />/
+                    <ClipField />/
                     <TextField field="clipMax" />
                 </Row>
                 <Row cls="reload" label={`${t("sheet.termsArms.weaponField.reload.short")}:`}><ReloadField /></Row>
@@ -322,7 +323,7 @@ function MeleeAttack({ itemId }: { itemId: string }) {
 
     return (
         <Scope dataId={itemId} class={collapsed ? "melee-attack item-with-description collapsed" : "melee-attack item-with-description"} elRef={elRef}>
-            <div class="layout-row split-header dropdown-parent">
+            <div class="layout-row split-header dropdown-parent" data-autocomplete-row>
                 <div class="layout-row name">
                     <RollToggleLabel open={dropdown.open} onToggle={dropdown.toggle} />
                     <ToggleField onToggle={toggle}>

@@ -16,7 +16,7 @@ export function NamedDescriptionItem({ itemId, collection }: { itemId: string; c
 
     return (
         <Scope dataId={itemId} class={collapsed ? "item-with-description collapsed" : "item-with-description"} elRef={elRef}>
-            <div class="split-header">
+            <div class="split-header" data-autocomplete-row>
                 <ToggleField onToggle={toggle}>
                     {collection
                         ? <AutocompleteField field="name" itemPath={path} collection={collection} />

@@ -51,7 +51,7 @@ export function attachGearComputeds(state: SheetSignals): void {
             for (const id in (state.gear?.list?.items ?? {})) {
                 const item = state.gear.list.items[id];
                 if (!item.carried?.value) continue;
-                total += Math.round(gearWeight(item).total * 1000);
+                total += Math.round(gearWeight(item).total * 1000) * item.quantity.value;
             }
             return (total + Math.round(coinsWeight(state) * 1000)) / 1000;
         }),

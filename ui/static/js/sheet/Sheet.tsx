@@ -20,7 +20,7 @@ function focusNextField(ui: SheetUiState, e: KeyboardEvent): void {
     if (!item) return;
     e.preventDefault();
 
-    const fields = Array.from(item.querySelectorAll<HTMLElement>("input:not([readonly]):not([disabled]), textarea"));
+    const fields = Array.from(item.querySelectorAll<HTMLElement>('input:not([readonly], [disabled], [tabindex="-1"]), textarea'));
     const next = fields[fields.indexOf(field) + 1];
     if (!next) return;
 

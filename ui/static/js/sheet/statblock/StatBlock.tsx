@@ -19,7 +19,7 @@ import { columnsFromLayout, createAtEnd } from "../core/columns";
 import { useSheet, type AutocompleteResult } from "../components/context";
 import { useDropdown } from "../components/Dropdown";
 import { hoverTitle } from "../components/hoverTitle";
-import { Checkbox, NumberField, Select, TextField } from "../components/fields";
+import { Checkbox, NumberField, Select } from "../components/fields";
 import { Scope } from "../components/Scope";
 import { useItemIds } from "../components/useItemIds";
 import { conditionFactory } from "../conditions/conditionFactory";
@@ -49,6 +49,7 @@ import {
 import type { SheetSignals } from "../schema/sheet";
 import { BODY_ROWS } from "../gear/Armour";
 import { AttackRoll } from "../weapons/Attacks";
+import { ClipField } from "../weapons/Clip";
 import { rollCharacteristic } from "../characteristics/Characteristics";
 import { PhenomenaRoll } from "../magic/Phenomena";
 import { PsychicRoll, psychicDamageLabel } from "../magic/Powers";
@@ -428,7 +429,7 @@ function StatAttack({ itemId, grid, domain }: AttackProps) {
                     </div>
                     <div class="stat-line">
                         <span>{t("sheet.termsArms.weaponField.rof.short")} {textAt(state, `${path}.rofSingle`) || "—"}/{textAt(state, `${path}.rofShort`) || "—"}/{textAt(state, `${path}.rofLong`) || "—"}</span>
-                        <span class="stat-clip">{t("sheet.termsArms.weaponField.clip.short")} <TextField field="clipCur" class="shorter-input" /> / {textAt(state, `${path}.clipMax`)}</span>
+                        <span class="stat-clip">{t("sheet.termsArms.weaponField.clip.short")} <ClipField /> / {textAt(state, `${path}.clipMax`)}</span>
                     </div>
                 </>
             ) : <MeleeProfiles path={path} name={rollName} />}
@@ -684,7 +685,7 @@ function AddCondition() {
     };
 
     return (
-        <div class="stat-add-condition">
+        <div class="stat-add-condition" data-autocomplete-row>
             <input type="text" ref={inputRef} placeholder={t("sheet.statblock.addCondition")} onKeyDown={onKeyDown} />
             {autocomplete && <AutocompleteDropdown autocomplete={autocomplete} inputRef={inputRef} renderOption={nameOption} onPick={pick} />}
         </div>

@@ -71,6 +71,7 @@ describe.skipIf(!config.gamedata)("autocomplete", () => {
             const stale = c.stale && `${item}.${c.stale}`;
             if (c.editStale) await a.click({ path: item, sel: c.editStale });
             if (stale) await a.write(stale, "e2e stale");
+            if (c.grid === "gear") await a.write(`${item}.quantity`, 12);
 
             await a.clearRecords();
             await a.click(`${item}.name`);
@@ -88,13 +89,23 @@ describe.skipIf(!config.gamedata)("autocomplete", () => {
                     && window.__e2e.pathOf(anchor.previousElementSibling!) === path;
             }, `${item}.name`), "the dropdown is in the anchor next to the field").toBe(true);
 
-            await a.click({ sel: ".autocomplete-dropdown .autocomplete-option", nth: 0 });
+            expect(await dropdown.evaluate(el => {
+                const row = el.closest(".split-header")!.getBoundingClientRect();
+                const menu = el.getBoundingClientRect();
+                return Math.max(Math.abs(menu.left - row.left), Math.abs(menu.right - row.right));
+            }), "the dropdown spans the header").toBeLessThan(1);
+            if (c.grid === "gear") {
+                await a.page.keyboard.press("ArrowDown");
+                await a.page.keyboard.press("Enter");
+            } else {
+                await a.click({ sel: ".autocomplete-dropdown .autocomplete-option", nth: 0 });
+            }
             const picked = result.results[0].name;
             const apply = await a.waitSent(m => m.type === "autocompleteApply", "autocompleteApply");
             if (c.fromTest) expect(picked, "the entry of fromTest").toBe(c.fromTest.entry);
             const roll = c.roll && { ...rollDefaults[c.roll], ...(c.tested && { testOption: "test-option-1" }), ...c.fromTest?.roll };
             const base = roll ? { roll }
-                : c.grid === "gear" ? { carried: true }
+                : c.grid === "gear" ? { carried: true, quantity: 12 }
                     : c.grid === "conditions" ? { enabled: true, stacks: 1 } : {};
             expect(apply).toMatchObject({ path: item, collection: c.collection, name: picked, base });
             expect(await a.count({ sel: ".autocomplete-dropdown" }), "closed").toBe(0);
@@ -108,6 +119,7 @@ describe.skipIf(!config.gamedata)("autocomplete", () => {
             const check = async (p: Player, when: string) => {
                 await showGrid(p, grid(c.grid));
                 await p.expectValue(`${item}.name`, picked);
+                if (c.grid === "gear") await p.expectValue(`${item}.quantity`, "12");
                 if (stale && await p.exists(stale)) expect(await p.read(stale), `${p.name} ${when}: ${c.stale}`).toBe(String(entry[c.stale!] ?? ""));
                 if (c.collection === "melee") {
                     const tabs = `${item}.tabs.items`;

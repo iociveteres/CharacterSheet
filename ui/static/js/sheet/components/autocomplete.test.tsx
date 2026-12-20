@@ -102,6 +102,19 @@ describe("AutocompleteField", () => {
         expect(actions.sent.at(-1)).toMatchObject({ type: "autocompleteApply", kind: "pathfinder_crusade", name: "Ambidextrous" });
     });
 
+    it("spans the marked row even when the input starts inside a narrower wrapper", () => {
+        rendered = renderBlock(<div data-autocomplete-row><Talent itemId="t1" /></div>,
+            { path: "talents.list.items", actions, autocomplete });
+        const row = rendered.container.querySelector("[data-autocomplete-row]")!;
+        row.getBoundingClientRect = () => new DOMRect(10, 0, 300, 24);
+        input("t1").getBoundingClientRect = () => new DOMRect(60, 0, 150, 24);
+        type("t1", "Am");
+        answer([{ name: "Ambush" }]);
+        const menu = dropdown("t1") as HTMLElement;
+        expect(menu.style.left).toBe("-50px");
+        expect(menu.style.width).toBe("300px");
+    });
+
     it("renders the results as text", () => {
         show();
         type("t1", "x");

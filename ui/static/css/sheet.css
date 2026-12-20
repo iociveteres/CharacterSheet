@@ -990,14 +990,7 @@ label {
         position: relative;
     }
 
-    .infamy-block {
-        align-self: flex-start;
-
-        .layout-row {
-            justify-content: center;
-        }
-    }
-
+    .infamy-block,
     .fatigue-block {
         align-self: flex-start;
 
@@ -1006,6 +999,17 @@ label {
             justify-content: center;
         }
 
+        input.short-input {
+            margin-inline: 0;
+        }
+    }
+
+    /* With English labels the two rows can use up all of space-around. */
+    .infamy-block {
+        margin-right: 8px;
+    }
+
+    .fatigue-block {
         .layout-column {
             gap: 4px;
         }
@@ -1380,6 +1384,12 @@ label {
         gap: 4px 8px;
         margin-bottom: 4px;
 
+        /* Use the existing gap so the armour column doesn't take space from the weapon rows. */
+        .short-input:not(:read-only) {
+            width: calc(2.5rem + 10px);
+            margin-inline: 0;
+        }
+
         .wounds-left,
         .wounds-right {
             grid-row: 1;
@@ -1506,13 +1516,9 @@ label {
         min-width: 0;
     }
 
-    /* Three inputs, two and one: all of them as wide. */
+    /* Clip's current count has its own width. The other five inputs share the rest equally. */
     .rof {
         flex-grow: 3;
-    }
-
-    .clip {
-        flex-grow: 2;
     }
 
     .balance {
@@ -2220,6 +2226,22 @@ select.quality-select:hover {
     width: 3.4em;
 }
 
+.gear-item .split-header input.gear-quantity {
+    flex: none;
+    width: 45px;
+    height: 22px;
+    padding: 0;
+    text-align: center;
+
+    &::-webkit-inner-spin-button {
+        height: 20px;
+    }
+
+    @supports (-moz-appearance: none) {
+        width: 48px;
+    }
+}
+
 /* How much of the 🗲 goes to Fatigue, set apart from the price it is part of. */
 .price-column .price-fatigue {
     padding-left: 12px;
@@ -2403,6 +2425,22 @@ select.quality-select:hover {
     cursor: not-allowed;
 }
 
+/* Keep the modifier as wide as the other numbers even under a wider select. */
+.power-roll .base input[type="number"],
+.compensation-dropdown .base input[type="number"] {
+    width: 4em;
+    padding: 2px 4px;
+    font-size: 12px;
+    text-align: center;
+}
+
+.power-roll .pr-column input[type="number"] {
+    grid-row: 2;
+    width: 4em;
+    justify-self: center;
+    text-align: center;
+}
+
 /*
  * The roll of a psychic or tech power on shared lines: the test, the column
  * labels and the names of the extras, then every number with the total, then
@@ -2441,20 +2479,11 @@ select.quality-select:hover {
     .base .column-label { grid-row: 1; }
     .base select { grid-column: 2; grid-row: 1; }
     .modifier-label { grid-row: 2; }
-    .base input[type="number"] { grid-column: 2; grid-row: 2; }
+    .base input[type="number"] { grid-column: 2; grid-row: 2; justify-self: start; }
 
     /* The select as wide as its options; the modifier under it takes its width, not a column of its own. */
     .base select {
         width: auto;
-    }
-
-    /* As wide as the other numbers of the roll, not as the select above it. */
-    .base input[type="number"] {
-        width: 4em;
-        justify-self: start;
-        padding: 2px 4px;
-        font-size: 12px;
-        text-align: center;
     }
 
     .extra-modifier input { justify-self: center; }
@@ -2542,12 +2571,6 @@ select.quality-select:hover {
         grid-row: 1;
         justify-self: center;
         margin: 0;
-    }
-    .pr-column input[type="number"] {
-        grid-row: 2;
-        width: 4em;
-        justify-self: center;
-        text-align: center;
     }
     .pr-buttons {
         grid-row: 3;
@@ -2639,12 +2662,6 @@ select.quality-select:hover {
         grid-row: 1;
         justify-self: center;
         margin: 0;
-    }
-    .pr-column input[type="number"] {
-        grid-row: 2;
-        width: 4em;
-        justify-self: center;
-        text-align: center;
     }
     .pr-buttons {
         grid-row: 3;
@@ -3037,10 +3054,6 @@ select.quality-select:hover {
     }
 
     .roll-column.base input[type="number"] {
-        width: 4em;
-        padding: 2px 4px;
-        font-size: 12px;
-        text-align: center;
         border-radius: 2px;
     }
 
@@ -3792,6 +3805,7 @@ label:has(> .pr-cap-warning) {
         flex: 1 1 0;
         width: 0;
         min-width: 0;
+        text-overflow: ellipsis;
     }
 }
 
@@ -4379,7 +4393,8 @@ label:has(> .pr-cap-warning) {
     }
 
     /* Narrower sheets take a little of the space between a label and its input. */
-    .layout-row:not(.split-header) > .layout-row {
+    .layout-row:not(.split-header) > .layout-row,
+    .layout-row:has(> .clip) {
         gap: clamp(0.2rem, 0.2rem + (100cqi - 1050px) / 30, 0.5rem);
     }
 
@@ -4447,7 +4462,7 @@ label:has(> .pr-cap-warning) {
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    width: 23rem;
+    width: 29rem;
 
     .item-grid.movement-modes .layout-column {
         gap: 8px;
@@ -4482,6 +4497,7 @@ label:has(> .pr-cap-warning) {
     /* Under the name and SPD, the multipliers of the four distances. */
     .movement-mults {
         display: flex;
+        flex-wrap: wrap;
         justify-content: center;
         gap: 8px;
     }
@@ -4773,14 +4789,116 @@ input.custom-radio:checked {
 }
 
 input[type="number"] {
-    -moz-appearance: textfield;
     appearance: textfield;
+    color-scheme: var(--sheet-color-scheme, light);
 }
 
-input[type="number"]:not(.textlike, .uneditable):hover,
-input[type="number"]:not(.textlike, .uneditable):focus {
-    -moz-appearance: auto;
+input[type="number"]:is(.textlike, .uneditable, :read-only, :disabled, [data-long-number])::-webkit-inner-spin-button {
+    appearance: none;
+}
+
+:is(.container, .stat-block) {
+    --spinner-width: 15px;
+
+    @supports (-moz-appearance: none) {
+        --spinner-width: 18px;
+    }
+}
+
+/* Keep the units column fixed across hover and focus, even in compact roll dropdowns. */
+:is(.container, .stat-block) input[type="number"]:not(.textlike, .uneditable, .clip-spinner, :read-only, :disabled) {
+    min-width: calc(round(up, 4ch, 1px) + var(--spinner-width) + 2px);
+    box-sizing: border-box;
+    font-variant-numeric: tabular-nums;
+    padding-inline: 0;
+    text-align: right;
     appearance: auto;
+
+    &::-webkit-inner-spin-button {
+        margin: 0;
+        opacity: 0;
+    }
+
+    &:is(:hover, :focus)::-webkit-inner-spin-button {
+        opacity: 1;
+    }
+
+    /* Firefox always paints the spinner. Reserve its width while hidden. */
+    @supports (-moz-appearance: none) {
+        &:not(:hover, :focus) {
+            appearance: textfield;
+            padding-right: var(--spinner-width);
+        }
+    }
+
+    &[data-long-number] {
+        appearance: textfield;
+        padding-inline: 0;
+        text-align: center;
+    }
+}
+
+.clip-amount {
+    position: relative;
+    display: inline-flex;
+    vertical-align: middle;
+    flex: none;
+    width: calc(32px + var(--spinner-width));
+
+    & > input[type="text"] {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    @media (pointer: fine) {
+        &:has(.clip-spinner) > input[type="text"] {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            padding-inline: 0 var(--spinner-width);
+        }
+    }
+
+    & > .clip-spinner {
+        display: grid;
+
+        @media not (pointer: fine) {
+            display: none;
+        }
+
+        position: absolute;
+        inset: 1px 1px 1px auto;
+        width: var(--spinner-width);
+        grid-template-rows: 1fr 1fr;
+        opacity: 0;
+
+        button {
+            display: grid;
+            place-items: center;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: var(--text-secondary);
+
+            &:hover {
+                background: var(--button-bg-subtle-hover);
+            }
+
+            &::before {
+                content: "";
+                border-inline: 4px solid transparent;
+                border-bottom: 4px solid currentColor;
+            }
+
+            &:last-child::before {
+                transform: rotate(180deg);
+            }
+        }
+    }
+
+    &:is(:hover, :focus-within) > .clip-spinner {
+        opacity: 1;
+    }
 }
 
 .rollable {
@@ -4836,6 +4954,21 @@ label.rollable {
     overflow-y: auto;
     font-size: 12px;
 
+    &:not(.suggestions) {
+        box-sizing: border-box;
+        box-shadow: 0 4px 12px rgb(0 0 0 / 24%);
+
+        .autocomplete-option:is(.active, :hover) {
+            background: var(--button-bg-subtle-hover);
+            box-shadow: inset 3px 0 var(--accent);
+
+            .ac-name {
+                color: var(--accent);
+                font-weight: bold;
+            }
+        }
+    }
+
     /* A SuggestField's list: short options, many of them. */
     &.suggestions .autocomplete-option {
         padding: 3px 10px;
@@ -4873,12 +5006,11 @@ label.rollable {
         }
 
         .ac-name {
-            font-size: 13px;
+            font-size: 14px;
             color: var(--text);
-            font-weight: 500;
-            /* Its whole width while the type gives way; cut only once that is gone. */
-            flex: 1 0 auto;
-            max-width: 100%;
+            font-weight: 400;
+            flex: 1 1 0;
+            min-width: 0;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -4893,6 +5025,8 @@ label.rollable {
         }
 
         .ac-type {
+            max-width: 31%;
+            font-size: 11px;
             flex: 0 1 auto;
             min-width: 0;
             white-space: nowrap;
@@ -4904,6 +5038,9 @@ label.rollable {
         }
 
         .ac-cost {
+            white-space: nowrap;
+            flex: none;
+            font-size: 13px;
             color: var(--text);
             font-weight: 600;
         }

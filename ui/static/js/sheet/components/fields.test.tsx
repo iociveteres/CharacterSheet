@@ -139,6 +139,22 @@ describe("NumberField", () => {
         expect(input.value).toBe("3");
     });
 
+    it("reserves the full field for long numbers, including a sign or leading zeros", () => {
+        const input = numberInput();
+        const stacks = sig("conditions.list.items.c1.stacks");
+        stacks.value = -12.5;
+        expect(input.hasAttribute("data-long-number")).toBe(true);
+        stacks.value = -100;
+        expect(input.hasAttribute("data-long-number")).toBe(false);
+        input.value = "00007";
+        input.dispatchEvent(new Event("input"));
+        expect(input.value).toBe("00007");
+        expect(input.hasAttribute("data-long-number")).toBe(true);
+        input.value = "";
+        input.dispatchEvent(new Event("input"));
+        expect(input.hasAttribute("data-long-number")).toBe(false);
+    });
+
     it('keeps an unfinished "1."', () => {
         const input = numberInput();
         input.value = "1.";

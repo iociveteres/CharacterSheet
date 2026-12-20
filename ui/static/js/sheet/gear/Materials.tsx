@@ -76,7 +76,7 @@ export function MaterialRow({ path, open, setOpen }: { path: string; open: boole
         if (!row.contains(e.relatedTarget as Node | null) && !hasMaterial(resolvePath(state, path) as GearItem)) setOpen(false);
     };
     return (
-        <div class="layout-row material-row" onFocusOut={onFocusOut}>
+        <div class="layout-row material-row" data-autocomplete-row onFocusOut={onFocusOut}>
             {/* Not a label: a click on the dropdown inside one would go to the input. */}
             <Scope as="span" dataId="material" class="material-label">
                 <span>{`${t("sheet.termsPf.gear.material")}:`}</span>
