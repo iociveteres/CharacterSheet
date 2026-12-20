@@ -59,6 +59,19 @@ describe("numeric fields", () => {
         await a.expectValue(`${attack}.clipMax`, "24");
     });
 
+    it("reserves the same spinner space for a power's modifier and PR fields", async () => {
+        const { a } = t;
+        const power = await addItem(a, await showGrid(a, grid("psychicPowers")));
+        await a.openRoll(power);
+        for (const field of ["modifier", "effectivePR", "kickPR"]) {
+            const input = await a.el(`${power}.roll.${field}`);
+            expect(await input.evaluate(el => {
+                const style = getComputedStyle(el);
+                return [style.textAlign, style.paddingLeft, style.paddingRight];
+            }), field).toEqual(["right", "0px", "0px"]);
+        }
+    });
+
     it("keeps all four movement multipliers inside the dropdown", async () => {
         await t.a.openMovementModes();
         const row = await t.a.el({ sel: ".movement-mults", nth: 0 });

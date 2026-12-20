@@ -2425,6 +2425,22 @@ select.quality-select:hover {
     cursor: not-allowed;
 }
 
+/* Keep the modifier as wide as the other numbers even under a wider select. */
+.power-roll .base input[type="number"],
+.compensation-dropdown .base input[type="number"] {
+    width: 4em;
+    padding: 2px 4px;
+    font-size: 12px;
+    text-align: center;
+}
+
+.power-roll .pr-column input[type="number"] {
+    grid-row: 2;
+    width: 4em;
+    justify-self: center;
+    text-align: center;
+}
+
 /*
  * The roll of a psychic or tech power on shared lines: the test, the column
  * labels and the names of the extras, then every number with the total, then
@@ -2463,20 +2479,11 @@ select.quality-select:hover {
     .base .column-label { grid-row: 1; }
     .base select { grid-column: 2; grid-row: 1; }
     .modifier-label { grid-row: 2; }
-    .base input[type="number"] { grid-column: 2; grid-row: 2; }
+    .base input[type="number"] { grid-column: 2; grid-row: 2; justify-self: start; }
 
     /* The select as wide as its options; the modifier under it takes its width, not a column of its own. */
     .base select {
         width: auto;
-    }
-
-    /* As wide as the other numbers of the roll, not as the select above it. */
-    .base input[type="number"] {
-        width: 4em;
-        justify-self: start;
-        padding: 2px 4px;
-        font-size: 12px;
-        text-align: center;
     }
 
     .extra-modifier input { justify-self: center; }
@@ -2564,12 +2571,6 @@ select.quality-select:hover {
         grid-row: 1;
         justify-self: center;
         margin: 0;
-    }
-    .pr-column input[type="number"] {
-        grid-row: 2;
-        width: 4em;
-        justify-self: center;
-        text-align: center;
     }
     .pr-buttons {
         grid-row: 3;
@@ -2661,12 +2662,6 @@ select.quality-select:hover {
         grid-row: 1;
         justify-self: center;
         margin: 0;
-    }
-    .pr-column input[type="number"] {
-        grid-row: 2;
-        width: 4em;
-        justify-self: center;
-        text-align: center;
     }
     .pr-buttons {
         grid-row: 3;
@@ -3059,10 +3054,6 @@ select.quality-select:hover {
     }
 
     .roll-column.base input[type="number"] {
-        width: 4em;
-        padding: 2px 4px;
-        font-size: 12px;
-        text-align: center;
         border-radius: 2px;
     }
 
@@ -4806,7 +4797,7 @@ input[type="number"]:is(.textlike, .uneditable, :read-only, :disabled, [data-lon
     appearance: none;
 }
 
-:is(#navigation-tabs, .controls-block, .stat-block) {
+:is(.container, .stat-block) {
     --spinner-width: 15px;
 
     @supports (-moz-appearance: none) {
@@ -4815,7 +4806,7 @@ input[type="number"]:is(.textlike, .uneditable, :read-only, :disabled, [data-lon
 }
 
 /* Keep the units column fixed across hover and focus, even in compact roll dropdowns. */
-:is(#navigation-tabs, .controls-block, .stat-block) input[type="number"]:not(.textlike, .uneditable, .clip-spinner, :read-only, :disabled) {
+:is(.container, .stat-block) input[type="number"]:not(.textlike, .uneditable, .clip-spinner, :read-only, :disabled) {
     min-width: calc(round(up, 4ch, 1px) + var(--spinner-width) + 2px);
     box-sizing: border-box;
     font-variant-numeric: tabular-nums;
