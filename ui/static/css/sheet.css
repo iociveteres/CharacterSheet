@@ -1516,13 +1516,9 @@ label {
         min-width: 0;
     }
 
-    /* Three inputs, two and one: all of them as wide. */
+    /* Clip's current count has its own width. The other five inputs share the rest equally. */
     .rof {
         flex-grow: 3;
-    }
-
-    .clip {
-        flex-grow: 2;
     }
 
     .balance {
@@ -4406,7 +4402,8 @@ label:has(> .pr-cap-warning) {
     }
 
     /* Narrower sheets take a little of the space between a label and its input. */
-    .layout-row:not(.split-header) > .layout-row {
+    .layout-row:not(.split-header) > .layout-row,
+    .layout-row:has(> .clip) {
         gap: clamp(0.2rem, 0.2rem + (100cqi - 1050px) / 30, 0.5rem);
     }
 
@@ -4809,9 +4806,16 @@ input[type="number"]:is(.textlike, .uneditable, :read-only, :disabled, [data-lon
     appearance: none;
 }
 
-/* Keep the units column fixed across hover and focus, even in compact roll dropdowns. */
-:is(#navigation-tabs, .controls-block, .stat-block) input[type="number"]:not(.textlike, .uneditable, :read-only, :disabled) {
+:is(#navigation-tabs, .controls-block, .stat-block) {
     --spinner-width: 15px;
+
+    @supports (-moz-appearance: none) {
+        --spinner-width: 18px;
+    }
+}
+
+/* Keep the units column fixed across hover and focus, even in compact roll dropdowns. */
+:is(#navigation-tabs, .controls-block, .stat-block) input[type="number"]:not(.textlike, .uneditable, .clip-spinner, :read-only, :disabled) {
     min-width: calc(round(up, 4ch, 1px) + var(--spinner-width) + 2px);
     box-sizing: border-box;
     font-variant-numeric: tabular-nums;
@@ -4830,8 +4834,6 @@ input[type="number"]:is(.textlike, .uneditable, :read-only, :disabled, [data-lon
 
     /* Firefox always paints the spinner. Reserve its width while hidden. */
     @supports (-moz-appearance: none) {
-        --spinner-width: 18px;
-
         &:not(:hover, :focus) {
             appearance: textfield;
             padding-right: var(--spinner-width);
@@ -4842,6 +4844,55 @@ input[type="number"]:is(.textlike, .uneditable, :read-only, :disabled, [data-lon
         appearance: textfield;
         padding-inline: 0;
         text-align: center;
+    }
+}
+
+/* Only the native spinner overlays the text field. Keep its hit area in place even
+   at rest: Chromium needs the first mouse move to reach the spinner before a click. */
+.clip-amount {
+    position: relative;
+    display: inline-flex;
+    vertical-align: middle;
+    flex: none;
+    width: calc(32px + var(--spinner-width));
+
+    & > input[type="text"] {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    @media (pointer: fine) {
+        &:has(.clip-spinner) > input[type="text"] {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            padding-inline: 0 var(--spinner-width);
+        }
+    }
+
+    & > input.clip-spinner[type="number"] {
+        @media not (pointer: fine) {
+            display: none;
+        }
+
+        position: absolute;
+        inset: 1px;
+        width: calc(100% - 2px);
+        height: calc(100% - 2px);
+        padding: 0;
+        border: 0;
+        appearance: auto;
+        clip-path: inset(0 0 0 calc(100% - var(--spinner-width)));
+        opacity: 0;
+
+        &::-webkit-inner-spin-button {
+            margin: 0;
+            opacity: 1;
+        }
+    }
+
+    &:is(:hover, :focus-within) > input.clip-spinner {
+        opacity: 1;
     }
 }
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { addItem, grid, showGrid } from "../../lib/sheet";
 import { useTable } from "../../lib/table";
 
 describe("numeric fields", () => {
@@ -28,6 +29,34 @@ describe("numeric fields", () => {
         await a.expectValue(path, "9999");
         expect(await field.evaluate(el => getComputedStyle(el).appearance)).toBe("auto");
         expect(await layout()).toEqual(before);
+    });
+
+    it("syncs Clip as text across native steps, manual edits and a reload", async () => {
+        const { a, b } = t;
+        const attack = await addItem(a, await showGrid(a, grid("rangedAttacks")));
+        const path = `${attack}.clipCur`;
+        await b.openNavTab("combat");
+        await a.write(`${attack}.clipMax`, "24");
+        await a.write(path, "11");
+        await b.expectValue(path, "11");
+        const clip = await a.el(path);
+        const spinner = await a.el({ path: attack, sel: ".clip-spinner" });
+        const box = (await spinner.boundingBox())!;
+        await spinner.click({ position: { x: box.width - 7, y: box.height / 4 } });
+        await b.expectValue(path, "12");
+        expect(await clip.evaluate(el => el.matches(":focus"))).toBe(true);
+        await a.page.keyboard.press("End");
+        await a.page.keyboard.type("+1");
+        await b.expectValue(path, "12+1");
+        expect(await b.count({ path: attack, sel: ".clip-spinner" })).toBe(0);
+        await clip.press("ArrowDown");
+        await a.expectValue(path, "12+1");
+        await clip.press("Tab");
+        expect(await (await a.el(`${attack}.clipMax`)).evaluate(el => el.matches(":focus"))).toBe(true);
+        await a.reload();
+        await a.openNavTab("combat");
+        await a.expectValue(path, "12+1");
+        await a.expectValue(`${attack}.clipMax`, "24");
     });
 
     it("keeps all four movement multipliers inside the dropdown", async () => {

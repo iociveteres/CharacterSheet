@@ -100,6 +100,39 @@ function capture(type: "sheet:rollVersus" | "sheet:rollExact", run: () => void):
 }
 
 describe("RangedAttacks", () => {
+    it("steps the current clip as text, leaving expressions and capacity alone", () => {
+        const path = "rangedAttacks.list.items.r1.clipCur";
+        const actions = recordingActions();
+        rendered = show(<RangedAttacks />, { actions });
+        const clip = $('[data-id="r1"] [data-id="clipCur"]');
+        const capacity = $('[data-id="r1"] [data-id="clipMax"]');
+        const spinner = () => item("r1").querySelector<HTMLInputElement>(".clip-spinner");
+        const press = (key: string) => act(() => {
+            clip.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+        });
+        const remote = (change: string) => act(() => applyRemote({ type: "change", path, change }));
+        expect(clip.type).toBe("text");
+        for (const literal of ["", "∞", "12+1", "2.5", "-1", "1e2", " 12 "]) {
+            remote(literal);
+            expect(spinner()).toBeNull();
+            press("ArrowDown");
+            expect(clip.value).toBe(literal);
+        }
+        remote("0");
+        press("ArrowDown");
+        expect(actions.scheduled).toHaveLength(0);
+        remote("99");
+        expect(spinner()!.value).toBe("99");
+        press("ArrowUp");
+        expect(clip.value).toBe("100");
+        expect(actions.scheduled.at(-1)).toEqual([{ type: "change", path, change: "100" }, path]);
+        remote("10000");
+        expect(spinner()).toBeNull();
+        press("ArrowDown");
+        expect(spinner()!.value).toBe("9999");
+        expect(capacity.value).toBe("");
+    });
+
     it("renders the attack and its roll at their state paths", () => {
         const warn = vi.spyOn(console, "warn");
         rendered = show(<RangedAttacks />);

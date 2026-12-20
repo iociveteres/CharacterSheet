@@ -18,6 +18,7 @@ import {
 } from "../schema/constants";
 import { ModdedField } from "../rolls/ModdedField";
 import { RangeField } from "./Range";
+import { ClipField } from "./Clip";
 import { ReloadField } from "./Reload";
 import { GripRow, MeleeRangeField } from "./Grips";
 import { AttackLinkMark, ItemProperties, SpecialField, damageRollLabel, useInGear, useLinkMark } from "./ItemLink";
@@ -149,7 +150,7 @@ function RangedAttack({ itemId }: { itemId: string }) {
                     <TextField field="rofLong" class="shorter-input" />
                 </Row>
                 <Row cls="clip" label={`${t("sheet.termsArms.weaponField.clip.short")}:`}>
-                    <TextField field="clipCur" />/
+                    <ClipField />/
                     <TextField field="clipMax" />
                 </Row>
                 <Row cls="reload" label={`${t("sheet.termsArms.weaponField.reload.short")}:`}><ReloadField /></Row>

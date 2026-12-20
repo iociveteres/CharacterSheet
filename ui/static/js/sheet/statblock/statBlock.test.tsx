@@ -295,8 +295,10 @@ describe("StatBlock", () => {
     it("edits the ammo and the conditions of a fight through the actions", () => {
         const actions = show();
         const clip = $<HTMLInputElement>('[data-id="r1"] [data-id="clipCur"]');
-        clip.value = "17";
-        act(() => { clip.dispatchEvent(new Event("input", { bubbles: true })); });
+        const spinner = $<HTMLInputElement>('[data-id="r1"] .clip-spinner');
+        spinner.value = "17";
+        act(() => { spinner.dispatchEvent(new Event("input", { bubbles: true })); });
+        expect(clip.value).toBe("17");
         const checkbox = $<HTMLInputElement>('[data-id="c2"] [data-id="enabled"]');
         act(() => checkbox.click());
         const edits = [...actions.sent, ...actions.scheduled.map(([msg]) => msg)];
@@ -505,6 +507,7 @@ describe("StatBlock", () => {
         expect($<HTMLInputElement>('[data-id="m2"] [data-id="equipped"]').disabled).toBe(true);
         expect($<HTMLSelectElement>('[data-id="m2"] [data-id="arm"]').disabled).toBe(true);
         expect($<HTMLInputElement>('[data-id="clipCur"]').readOnly).toBe(true);
+        expect($(".clip-spinner")).toBeNull();
         expect($<HTMLInputElement>('[data-id="c1"] [data-id="enabled"]').disabled).toBe(true);
         expect($<HTMLInputElement>('[data-id="dodge"] [data-id="difficulty"]').value).toBe("30");
         expect(capture("sheet:rollVersus", () => $('[data-id="BS"] label').click()))
