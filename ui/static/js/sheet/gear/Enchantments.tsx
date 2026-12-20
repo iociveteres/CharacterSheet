@@ -52,7 +52,7 @@ function EnchantmentDetails({ itemId, weapon }: { itemId: string; weapon: boolea
     const special = weapon || !!enchantmentAt(path).special.value;
     return (
         <Scope dataId={itemId} class="mod-details">
-            <div class="mod-header">
+            <div class="mod-header" data-autocomplete-row>
                 <AutocompleteField field="name" class="mod-name textlike" placeholder={t("common.name")} itemPath={path} collection="enchantments" />
                 <CapBlock path={path} />
             </div>

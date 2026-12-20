@@ -52,7 +52,7 @@ function ModDetails({ itemId, collection, weight, factor, entries }: { itemId: s
     const path = joinPath(usePath(), itemId);
     return (
         <Scope dataId={itemId} class="mod-details">
-            <div class="mod-header">
+            <div class="mod-header" data-autocomplete-row>
                 <AutocompleteField field="name" class="mod-name textlike" placeholder={t("common.name")} itemPath={path} collection={collection} />
                 {weight && <NumberField field="weight" class="short textlike" placeholder={t("sheet.termsArms.weaponField.weight.short")} />}
                 {weight && <span class="mod-unit">{t("sheet.gear.kg")}</span>}
@@ -112,7 +112,7 @@ function AddChip({ collection, placeholder, idPrefix, order, onAdded, onClose }:
     };
 
     return (
-        <div class="mod-add">
+        <div class="mod-add" data-autocomplete-row>
             <input type="text" ref={inputRef} placeholder={placeholder} onKeyDown={onKeyDown}
                 onBlur={e => { if (!e.currentTarget.value.trim()) onClose(); }} />
             {autocomplete && <AutocompleteDropdown autocomplete={autocomplete} inputRef={inputRef} renderOption={nameAndTypeOption} onPick={pick} />}

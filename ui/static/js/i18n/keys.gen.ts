@@ -495,6 +495,7 @@ export interface I18nParams {
     "sheet.gear.quality.weapon.best": {};
     "sheet.gear.quality.weapon.good": {};
     "sheet.gear.quality.weapon.poor": {};
+    "sheet.gear.quantity": {};
     "sheet.gear.weightMods": { "weight": string | number };
     "sheet.kinds.attacks": {};
     "sheet.kinds.rangedAttacksSettings": {};
@@ -1339,6 +1340,8 @@ export interface I18nParams {
     "sheet.weapons.addedByGrip": { "grip": string | number };
     "sheet.weapons.balanceLimit": {};
     "sheet.weapons.balanceToggle": {};
+    "sheet.weapons.clip.decrease": {};
+    "sheet.weapons.clip.increase": {};
     "sheet.weapons.condition": {};
     "sheet.weapons.field.copyTitle": {};
     "sheet.weapons.field.damageHint": {};

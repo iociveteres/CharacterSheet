@@ -19,7 +19,7 @@ function MutationItem({ itemId }: { itemId: string }) {
 
     return (
         <Scope dataId={itemId} class={collapsed ? "item-with-description collapsed" : "item-with-description"} elRef={elRef}>
-            <div class="split-header">
+            <div class="split-header" data-autocomplete-row>
                 <ToggleField onToggle={toggle}>
                     <AutocompleteField field="name" itemPath={path} collection="mutations" />
                 </ToggleField>

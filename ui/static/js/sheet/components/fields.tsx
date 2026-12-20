@@ -104,16 +104,31 @@ export function TextField({ field, inputRef, readOnly, onEdit, ...rest }: FieldP
     );
 }
 
+// The space beside the native spinner fits four characters, including signs and leading zeros.
+function fitNumber(el: HTMLInputElement) {
+    el.toggleAttribute("data-long-number", el.value.length > 4);
+}
+
 /** A number input. It sends null while it is empty or holds an unfinished number ("-"). */
-export function NumberField({ field, inputRef, readOnly, onEdit, ...rest }: FieldProps<number | null>) {
+export function NumberField({ field, inputRef, readOnly, onEdit, onBlur, ...rest }: FieldProps<number | null>) {
     const { canEdit } = useSheet();
     const { path, sig } = useFieldSignal(field);
-    const ref = useBinding(sig, setNumber, inputRef);
+    const ref = useBinding<HTMLInputElement>(sig, (el, v) => {
+        setNumber(el, v);
+        fitNumber(el);
+    }, inputRef);
     const edit = useEdit(path, onEdit);
     // The browser keeps only a valid number or "" in the value, ".5" and "1e3" included.
     return (
         <input {...rest} ref={ref} type="number" data-id={field} readOnly={!canEdit || readOnly}
-            onInput={e => edit(e.currentTarget.value === "" ? null : Number(e.currentTarget.value))} />
+            onInput={e => {
+                edit(e.currentTarget.value === "" ? null : Number(e.currentTarget.value));
+                fitNumber(e.currentTarget);
+            }}
+            onBlur={e => {
+                onBlur?.(e);
+                fitNumber(e.currentTarget);
+            }} />
     );
 }
 

@@ -513,6 +513,8 @@ type Gear struct {
 
 type GearItem struct {
 	Name string `json:"name"`
+	// Older imports omit quantity (one), while zero keeps an empty stack.
+	Quantity *uint `json:"quantity,omitempty"`
 	// Poor, Common, Good or Best, as CyberneticImplant's.
 	Quality          string                   `json:"quality,omitempty"`
 	Weight           float64                  `json:"weight"`

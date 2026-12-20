@@ -151,6 +151,7 @@ describe("field edits reach the other player and survive a reload", () => {
         add("gear", [
             { path: "carryWeightAndEncumbrance.carryWeightBase", kind: "number", value: 5 },
             { path: `${item.gear}.name`, kind: "text", value: "Backpack" },
+            { path: `${item.gear}.quantity`, kind: "number", value: 120 },
             { path: `${item.gear}.weight`, kind: "number", value: 2.5 },
             { path: `${item.gear}.gearType`, kind: "select", value: "tool" },
             { path: `${item.gear}.equipped`, kind: "checkbox", value: true },

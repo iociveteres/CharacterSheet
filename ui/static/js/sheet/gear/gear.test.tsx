@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act } from "preact/test-utils";
 import type { Signal } from "@preact/signals-core";
-import { applyRemote, getDataPath, loadSheet, loadState, recordingActions, renderBlock, teardownSheet, testState, type Rendered } from "../components/testUtils";
+import {
+    applyRemote, getDataPath, loadSheet, loadState, pickSuggestion, recordingActions, recordingAutocomplete,
+    renderBlock, teardownSheet, testState, type Rendered,
+} from "../components/testUtils";
 import { attachComputeds } from "../kinds/computed";
 import { resolvePath, updateSignalAtPath } from "../core/sync";
 import { Experience } from "../profile/Experience";
@@ -80,6 +83,7 @@ describe("Gear", () => {
 
         act(() => $<HTMLButtonElement>('#gear > [data-column="2"] .add-button').click());
         expect(actions.sent.at(-1)).toMatchObject({ type: "createItem", path: "gear.list.items", init: { carried: true }, itemPos: pos(2, 0) });
+        expect($('#gear > [data-column="2"] .gear-quantity').value).toBe("1");
 
         act(() => item("g2").querySelector<HTMLButtonElement>(".add-first-condition")!.click());
         const entry = actions.sent.at(-1) as { path: string; itemId: string; init: object; itemPos: object };
@@ -87,6 +91,43 @@ describe("Gear", () => {
         expect(entry.itemId).toMatch(/^entries-g2-/);
         expect(value(`gear.list.items.g2.entries.items.${entry.itemId}.type`)).toBe("char_bonus");
         expect(item("g2").querySelector(".add-first-condition")).toBeNull();
+    });
+
+    it("keeps the quantity in a collapsed header through edits, remote changes and a pick", () => {
+        loadSheet(gear());
+        const actions = recordingActions();
+        const autocomplete = recordingAutocomplete();
+        rendered = renderBlock(<Gear useAttacks={noAttacks} />, { actions, autocomplete });
+        const input = field("g1", "quantity")!;
+        const path = `${G1}.quantity`;
+        expect(input.closest(".collapsed .split-header")).not.toBeNull();
+        expect(input.value).toBe("1");
+        const edit = (text: string) => act(() => {
+            input.value = text;
+            input.dispatchEvent(new Event("input"));
+        });
+        edit("");
+        edit("-1");
+        edit("1.5");
+        expect(actions.scheduled).toHaveLength(0);
+        input.dispatchEvent(new FocusEvent("blur"));
+        expect(input.value).toBe("1");
+        edit("1000");
+        expect(input.title).toContain("1000");
+        expect(input.hasAttribute("data-long-number")).toBe(false);
+        expect(actions.scheduled).toEqual([[{ type: "change", path, change: 1000 }, path]]);
+        expect(value("carryWeightAndEncumbrance.encumbrance")).toBe(7501.25);
+        expect(value("characteristics.WS.calculatedValue")).toBe(35);
+        act(() => applyRemote({ type: "change", path, change: 10000 }));
+        expect(input.hasAttribute("data-long-number")).toBe(true);
+        expect(input.title).toContain("10000");
+        act(() => applyRemote({ type: "change", path, change: 0 }));
+        expect(input.hasAttribute("data-long-number")).toBe(false);
+        expect(input.value).toBe("0");
+        expect(value("carryWeightAndEncumbrance.encumbrance")).toBe(1.25);
+        expect(field("g1", "weight")!.value).toBe("7.5");
+        pickSuggestion(autocomplete, field("g1", "name")!, { name: "Rope" });
+        expect(actions.sent.at(-1)).toMatchObject({ type: "autocompleteApply", path: G1, base: { quantity: 0, carried: true } });
     });
 
     it("adds the entries of equipped gear to characteristics and replaces them from autocomplete", () => {

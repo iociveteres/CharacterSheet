@@ -72,6 +72,11 @@ describe("Gear mods", () => {
         expect($('[data-id="encumbrance"]').value).toBe("15.5");
         expect(ws()).toBe(35);
 
+        act(() => updateSignalAtPath(testState(), `${G1}.quantity`, 3));
+        expect($('[data-id="encumbrance"]').value).toBe("46.5");
+        expect(ws()).toBe(35);
+        act(() => updateSignalAtPath(testState(), `${G1}.quantity`, 1));
+
         act(() => updateSignalAtPath(testState(), `${G1}.equipped`, false));
         expect(ws()).toBe(30);
         expect($('[data-id="encumbrance"]').value).toBe("15.5");

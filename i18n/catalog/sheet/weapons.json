@@ -1,4 +1,6 @@
 {
+  "sheet.weapons.clip.increase": { "en": "Increase remaining ammunition", "ru": "Увеличить остаток боеприпасов", "note": "Accessible name of the upper arrow in the Clip field" },
+  "sheet.weapons.clip.decrease": { "en": "Decrease remaining ammunition", "ru": "Уменьшить остаток боеприпасов", "note": "Accessible name of the lower arrow in the Clip field" },
   "sheet.weapons.rangedAttack": { "en": "Ranged Attack", "ru": "Стрелковая атака", "note": "имя атаки без названия в подписи броска" },
   "sheet.weapons.meleeAttack": { "en": "Melee Attack", "ru": "Рукопашная атака", "note": "имя атаки без названия в подписи броска" },
   "sheet.weapons.noAttacks": { "en": "No attacks", "ru": "Нет атак", "note": "в броске рукопашной атаки в Защитной стойке" },

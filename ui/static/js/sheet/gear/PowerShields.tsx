@@ -20,7 +20,7 @@ function PowerShield({ itemId }: { itemId: string }) {
 
     return (
         <Scope dataId={itemId} class={collapsed ? "power-shield item-with-description collapsed" : "power-shield item-with-description"} elRef={elRef}>
-            <div class="split-header">
+            <div class="split-header" data-autocomplete-row>
                 <div class="layout-row name">
                     <label class="rollable" onClick={roll}>{`${t("common.name")}:`}</label>
                     <ToggleField onToggle={toggle}>

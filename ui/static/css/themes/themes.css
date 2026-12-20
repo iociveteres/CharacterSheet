@@ -1,4 +1,5 @@
 :root {
+    --sheet-color-scheme: light;
     --theme-hue: 101;
 
     --h: var(--user-hue, var(--theme-hue));
@@ -58,6 +59,7 @@
 
 /* Dark theme: toggle with <html data-theme="dark"> */
 html[data-theme="dark"] {
+    --sheet-color-scheme: dark;
     --theme-hue: 101;
 
     --h: var(--user-hue, var(--theme-hue));

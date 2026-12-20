@@ -1,4 +1,5 @@
 {
+    "sheet.gear.quantity": { "en": "Quantity", "ru": "Количество", "note": "Number of copies of a gear item" },
   "sheet.gear.item": { "en": "Item", "ru": "Предмет", "note": "имя предмета снаряжения без названия" },
   "sheet.gear.own": { "en": "own", "ru": "своё", "note": "первая строка разбора веса или AP предмета без имени" },
   "sheet.gear.carried": { "en": "Carried", "ru": "При себе", "note": "флажок предмета: его вес идёт в нагрузку" },
